@@ -1,0 +1,83 @@
+Where von Neumann Stopped - stale text after the open-problems commit
+paper/where-von-neumann-stopped.md at 6d113f8. Line numbers are that file's, in reading order.
+
+1. line 168, front matter, "What the two days confirmed"
+now: Colour count: the ladder runs to five colours, exhaustively to k = 3, where thirty of the thirty-two
+say: Colour count: the ladder runs to five colours, exhaustively to k = 3 and now exhaustively at k = 5 as well, where thirty of the thirty-two
+
+2. line 1234, chapter 9
+now: So the cost of not drawing a right-to-left gate is a 48-cell, 92-step corridor wrapping the left
+     side, against zero corridor for a gate fed from the right.
+say: So the cost of the left-wrap chain is a 48-cell, 92-step corridor wrapping the left side, against
+     zero corridor for a gate fed from the right; the redrawn right-to-left body at the end of this
+     chapter replaces it with a 44-step descent.
+
+3. lines 2260-2261, chapter 18, "What this chapter does not establish"
+now: It does not
+     close the five-colour space, which was sampled at 20,000 of 3,200,000 rules.
+say: It does not close six colours and above: the five-colour space is closed exhaustively in chapter 4,
+     and six colours is 191,102,976 rules and unsearched.
+
+4. lines 2277-2279, chapter 18, Reproduction
+now: The five-colour census is the
+     sampled run, seed 12345, 20,000 of the 3,200,000 rules of that space; the mark and restore search
+     enumerates all 3,200,000.
+say: The five-colour general space was first sampled at seed 12345 (20,000 of the 3,200,000 rules) and is
+     now closed exhaustively across all 3,200,000 on both the unbounded plane and the uncapped 3 by 3
+     torus, in `tests/langton-ant/open-problems/` (`k5census_openplane.c`, `k5census_exact.c`); the mark
+     and restore search enumerates all 3,200,000.
+
+5. lines 2879-2880, chapter 23
+now: So an ordinary cell cannot excite a special cell, and that
+     is a theorem about this transition function rather than a measurement still to be taken.
+say: So no arrangement of special states can produce an ordinary-capable excitation, and the reverse
+     converter does not exist; that is a theorem about this transition function rather than a measurement
+     still to be taken.
+
+6. lines 4717-4718 and 4720, chapter 34, "The substrate in higher dimensions"
+now: Dimensions 77 to 100, which the sweep has not reached. The saved files resume it and the tables
+     regenerate over the full range.
+say: delete both sentences. The sweep is complete over d = 3 to d = 100 (chapters 5 and 35).
+now: The cause of the decline with dimension: log d fits at r squared 0.846 and nothing here says why.
+say: The cause of the decline with dimension: log d fits at r squared 0.817 over the full range and
+     nothing here says why.
+
+7. lines 4769-4770, chapter 34, "The multi-ant lattice"
+now: The second cause of the pair-bank failure: running each pair alone inside the bank also failed and it
+     is not isolated.
+say: delete the entry. Chapter 15 now gives the cause, unequal corridors, and the fix, corridors that
+     differ by exactly one cell, 4 of 4 rows on three disjoint banks.
+
+8. lines 4935-4936, chapter 36, "Seeds and caps"
+now: The only sampled spaces in the paper are the
+     five-colour rule census, 20,000 of 3,200,000, and the 4D rule sample, 400 rules.
+say: The only sampled space in the paper is the 4D rule sample, 400 rules; the five-colour rule space is
+     now closed exhaustively on both protocols (chapter 4).
+
+9. chapter 36, "The archives" table, after line 4944
+add the row:
+| `tests/langton-ant/open-problems/`: `k5census_openplane.c`, `k5census_exact.c`, `search_sideways_copy.c`, `verify_all_open_items.py`, `results/` | the five-colour census, the Duplicate and right-to-left NOT bodies, the sideways Copy search, the spare-layer staircase, the boarding residual and the mixing weight | none: repository, 15 December 2026 |
+
+10. chapter 36, "The message ids by chapter", at the end of the list
+add the line:
+4, 8, 9, 11, 16, 21, 32, 34: the 15 December open-problems suite, `tests/langton-ant/open-problems/`, repository only, no message id.
+
+11. lines 122-124, "How to read it"
+now: The archives are the emails named in
+     that block, sent from nick-gmail to nick-gmail on 13 and 14 December 2026.
+say: The archives are the emails named in that block, sent from nick-gmail to nick-gmail on 13 and
+     14 December 2026, or, where a chapter cites `tests/langton-ant/open-problems/`, that directory in
+     the repository, added 15 December 2026.
+
+12. line 128, "The record"
+now: The paper rests on the cellular-automata record of two days. On 13 December that is the
+say: The paper rests on the cellular-automata record of three days. On 15 December it is the
+     open-problems suite that closed seven of them, in `tests/langton-ant/open-problems/`. On 13 December
+     that is the
+
+13. chapter 8, lines 1049, 1061, 1064, 1068, 1074, 1078
+now: AND, Figure 6.  /  Copy, Figure 8.  /  drawn at a different scale from Figure 6  /
+     Cross, Figure 7.  /  the Figure 5 sub-gate patterns  /  Duplicate, Figure 8.
+say: AND, the 2002 paper's Figure 6.  /  Copy, the 2002 paper's Figure 8.  /  drawn at a different scale
+     from the 2002 paper's Figure 6  /  Cross, the 2002 paper's Figure 7.  /  the 2002 paper's Figure 5
+     sub-gate patterns  /  Duplicate, the 2002 paper's Figure 8.
