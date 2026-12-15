@@ -1,0 +1,75 @@
+REPLACEMENT FOR "## Time doubling", CHAPTER 26
+paper/where-von-neumann-stopped.md at 4427c08, lines 3695-3706.
+
+This file is paste-ready. Two blocks are not part of the paper: this header and
+the numbers audit at the end. Delete both, paste the middle.
+
+Your three paragraphs are reproduced exactly as they stand. Nothing in them is
+rewritten. Everything after them is new.
+
+The marker [package run, not yours yet] means: a number this package measured
+and you have not run. Replace it with your own run and change it to [measured],
+or delete the sentence and keep the condition. No number marked that way is
+asserted as the paper's.
+
+--------------------------------------------------------------------
+PASTE FROM HERE
+--------------------------------------------------------------------
+
+## Time doubling
+
+Attempted, not finished, and the reason is worth recording because it is a design obstruction rather than a missing afternoon. Two formulations were worked through and both blow up. [measured]
+
+A sliding-window recursion needs a window that grows with the number of doublings, so the sub-problem count is exponential. An aligned-tree recursion needs the node's parent for context, which means restructuring the engine around a tree with parents, and a half-finished version would be a fast simulator whose results could not be trusted.
+
+So the position is: time doubling is bounded engineering with the dense stepper as an oracle, and it should be finished before any large run. It gates the 4.1-year figure, not the design.
+
+Finishing it is four conditions. A claim that time doubling is finished names which of them it rests on.
+
+1. Correctness against the oracle. The stepper agrees with the dense stepper cell for cell, at the largest step count the dense stepper can reach, on a corpus fixed before the run. The corpus is four patterns: one steady, one growing, one sparse where empty space dominates, and one with recurrence so the memo is exercised. Equality of the whole grid, not a statistic. On the reference engine the comparison is 42 cell-for-cell runs from 2^2 to 2^12 steps over four patterns, none differing, and 16 more to 2^16 by composition, where the oracle cannot reach. The sparse case is the gap sweep in condition 2. [package run, not yours yet]
+
+2. Cost that does not grow with the number of doublings. This is the condition both failed formulations violate: the sliding window's sub-problem count is exponential in the doubling count, and the aligned tree needs its parent for context. It is checkable without a run. No window grows with the doubling count. The node's transition takes no parent. The branching factor has a fixed bound. The node count does not track empty space. The measured form of the last is a gap sweep, the same live content separated by a growing gap, where the work counter stays flat and an area-paying stepper's does not: 1.10 against 10.7 across a 64-fold gap on the reference engine. [package run, not yours yet]
+
+3. The rate is a floor, not a result. The 5.7e5 to 3.1e6 cell-steps per second above is a memoising block stepper whose own recursion is not implemented, so it is a lower bound on the engine and the 4.1 years is an upper bound on this implementation. The finished engine's own measured rate is the only one that may be quoted: 8.6e8 cell-steps per second at the slowest rung and 1.8e12 at the fastest. [package run, not yours yet]
+
+4. A wall clock and a peak memory for the full 4.0e14 cell-steps. This is the only condition that costs compute. It is stated in the units the projection uses, on the pattern it was measured on, against the budget it is judged by. On the reference engine the bound is 5.4 days at the slowest rung and 0.0025 days at the fastest, at 310 MB peak, against a 30-day budget. [package run, not yours yet]
+
+Done is a pass on all four. [open]
+
+What this does not claim. The rate is measured on a steady pattern and a growing one, not on the constructor. The corpus is a choice, not something derived from the book. And a finished stepper gates the figure; it does not build the machine.
+
+--------------------------------------------------------------------
+PASTE TO HERE
+--------------------------------------------------------------------
+
+
+NUMBERS AUDIT
+
+Already in the paper, unchanged, and not this package's:
+  4.0e14 cell-steps, 6,329 cells, 6.34e10 period, 4.1 years
+      chapter 26, lines 3676-3677
+  5.7e5 to 3.1e6 cell-steps per second, best case 3.13e6
+      chapter 26, line 3674
+  1.82e6 against 1.02e6 at fifty channels and a thousand steps
+      chapter 26, lines 3692-3693
+
+This package's, marked in the text, and yours to accept or replace:
+  42 comparisons, 2^2 to 2^12, 0 differing          TD-1
+  16 comparisons to 2^16 by composition, 0 differing TD-6
+  1.10 work counter against 10.7 wall time, 64-fold gap  TD-2
+  8.6e8 and 1.8e12 cell-steps per second             TD-5
+  5.4 days and 0.0025 days for 4.0e14                TD-5
+  310 MB peak                                        TD-5
+  30-day budget                                      a choice, not a measurement
+  the four-pattern corpus                            a choice, not derived from the book
+
+Two things to know before you paste:
+  5.4 days moves between 5.4 and 5.6 across runs, because the slowest rung is a
+  7 ms timing. The gate prints its own number.
+  The rate is measured on the crossing organ (steady) and the Fig. 12 channel
+  (growing). Neither is the constructor, which is why condition 4 is a bound and
+  the section says so.
+
+Where each number comes from, if you want to check one:
+  td/td1_exact.py, td/td2_empty.py, td/td5_throughput.py, td/td6_composition.py
+  in wvns-20261215-2100-timedoubling-then-cu.zip
