@@ -1,0 +1,22 @@
+Where von Neumann Stopped - claim badges
+paper/where-von-neumann-stopped.md at 6d113f8. Two items; every other badge in chapters 4, 8, 9,
+11, 16, 21, 23, 32, 34, 35 and 36 matches what its sentence now supports.
+
+1. line 2880, chapter 23, the paragraph on the reverse direction
+badge as written: [measured]
+what the sentence now supports: "So an ordinary cell cannot excite a special cell, and that is a
+theorem about this transition function rather than a measurement still to be taken." The sentence
+before it is the proof: every self state against all four neighbours from the 22 E0-free states,
+5,153,632 combinations, none producing E0, which is exhaustive over a local rule. Chapter 2 carries
+the same result as [proven] at line 361 (the theorem) and line 366 (the corollary).
+change: [measured] -> [proven]
+
+2. line 1415, chapter 11, opening sentence
+badge as written: [bound], line 1479 and line 1488, the strongest the chapter gives for this claim
+what the sentence now supports: "A sideways tape built from it does not exist, and the reason is
+geometry rather than implementation." The chapter establishes it for the three layouts it built
+[measured] and for the drawn library plus walks up to length 60 [bound], and then says in terms that
+a sideways Copy beyond walk length 60 or outside that box is not excluded by proof. The absolute in
+the opening is stronger than the badge in the body.
+change: "does not exist" -> "does not exist in this library" at line 1415, and the same phrase in
+the heading at line 1412 and the Contents entry at line 15, or drop "that does not exist" from both.
