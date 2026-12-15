@@ -1,0 +1,119 @@
+04_layout - the target tree
+Where Von Neumann Stopped
+
+Every entry below exists after 02_sort.sh --apply, with the file count and byte
+total it carries. 1,615 entries, 490,948,407 B, down from 1,740 and 562,362,213 B.
+Counts and sizes measured on a clone of the public repo after the script ran.
+
+where-von-neumann-stopped/
+|
++-- README.md                                        what this is, the layout, how to build
+|                                                   the PDF, where the tests are. Replaced
+|                                                   by README.template.md when you are ready.
++-- LICENSE                                          absent today. Your call: all rights
+|                                                   reserved, or a licence that matches what
+|                                                   you want others to do with the code.
++-- .gitignore                             1,049 B   caches, the unpacked 5.45 GB chunks,
+|                                                   and the seven compiled campaign binaries.
+|
++-- paper/                              76 files   19,438,396 B   the paper, and nothing else
+|   +-- where-von-neumann-stopped.md     317,687 B  CANONICAL. The clean source, 36 chapters,
+|   |                                               21 figure references, no asset paths.
+|   |                                               sha256 fea582baa5915d05...
+|   +-- where-von-neumann-stopped.illustrated.md
+|                                        323,584 B  GENERATED. The canonical file plus 37
+|   |                                                centred image blocks (logo, one per
+|   |                                                chapter). Never edit; rebuild with
+|   |                                                scripts/build_illustrated.py.
+|   +-- where-von-neumann-stopped.pdf  8,652,557 B  BUILD OUTPUT of the canonical file. One
+|   |                                                copy, at a stable name. Rebuild it, see
+|   |                                                README.template.md.
+|   +-- vn-paper-figures-21.zip        4,426,209 B  the 21 plates as one download.
+|   +-- figs/                           72 files    5,718,359 B   the only figures directory
+|       +-- fig-07-and.png .. fig-21-colour-ladder.png   21 paper plates
+|       +-- fig23-clear-bus.pdf                            vector original of one plate
+|       +-- fig23-clear-bus.png
+|       +-- runs/                       50 files              49 per-run onset distributions
+|           +-- INDEX.txt                                     which run each PNG is
+|
++-- assets/                             44 files    8,561,184 B   branding, JPEG only
+|   +-- logo.jpg                         435,906 B  the repository banner the illustrated
+|   |                                               file and the README both use.
+|   +-- chapters/                       36 files    6,707,571 B   ch01.jpg .. ch36.jpg, one
+|   |                                               banner per chapter, 1376x768.
+|   +-- logos/                           7 files    1,417,707 B   wvns_logo_01..07.jpg, the
+|                                                   candidate logos. 03 is the one promoted
+|                                                   to logo.jpg.
+|
++-- data/                               13 files  213,908,618 B   unchanged
+|   +-- k6_100M_compressed/
+|       +-- k6_chunks_000_049.k6pack.xz .. k6_chunks_450_499.k6pack.xz
+|                                       10 files  213,863,936 B   the whole 100,000,000-draw
+|       |                                               sample, lossless, 21.4 MB each.
+|       +-- chunks_000_499.sha256         41,000 B  checksums of the 500 unpacked chunks.
+|       +-- packs.sha256                     940 B  checksums of the ten .k6pack.xz above.
+|       +-- README.md                      2,742 B  unpack and verify.
+|
++-- scripts/                             3 files       80,653 B
+|   +-- build_logos.py                   66,681 B  renders the logos and the 36 chapter
+|   |                                               banners, in both formats.
+|   +-- k6_archive.py                    11,463 B  packs, unpacks and verifies the dataset.
+|   +-- build_illustrated.py              2,509 B  NEW. Canonical Markdown -> illustrated
+|                                                   Markdown. The one script this plan adds.
+|
++-- tests/                            1,180 files  90,350,164 B   unchanged except for the
+|   +-- README.md                         6,497 B  binaries
+|   +-- langton-ant/                  1,023 files  88,753,891 B   five suites
+|   |   +-- clearance-campaign/         241 files    1,501,289 B   6,600 corridor runs
+|   |   +-- lag-and-certificate/         53 files   61,207,051 B   1,911-job campaign, the
+|   |   |                                                          largest run outputs in the repo
+|   |   +-- extra-battery-and-cloud/     65 files   14,770,594 B   1,850-run battery, 5
+|   |   |                                                          billion-step cloud runs
+|   |   +-- k6-100m-sampler/            508 files      206,708 B   the sampler behind data/
+|   |   +-- onset-run-figures/          155 files   11,068,249 B   the PNG exporter and its
+|   |                                                              figures
+|   +-- vn29-constructor/               156 files    1,589,736 B   twelve ordered suites,
+|                                                                   01-stage2-figure-fidelity
+|                                                                   through 12-e0-theorem-periods-
+|                                                                   copy-pairbank
+|
++-- archive/                           297 files  158,590,839 B   was 0_Sort/. Out of the
+    +-- snapshots/                     154 files  146,552,017 B   repository entirely, per
+    |   +-- *.zip                      144 files   58,810,894 B   decision 2. Until then:
+    |   +-- *.zip.bin                   10 files   87,741,123 B   each is a complete zip, not
+    |                                                              a part of one.
+    +-- superseded/                     10 files    1,256,138 B   three earlier papers and
+    |                                                              their PDFs, plus the
+    |                                                              superseded READMEs.
+    +-- earlier_revisions/             106 files    9,558,393 B   21 snapshot directories of
+    |                                                              the vn29 and Langton scripts.
+    +-- (27 loose files)                27 files    1,224,291 B   run reports, correspondence
+                                                                   snapshots, ant10k.c,
+                                                                   antwave.c, one screenshot,
+                                                                   one photograph.
+
+WHAT MOVED, AND WHERE IT CAME FROM
+
+  where-von-neumann-stopped.md            -> paper/where-von-neumann-stopped.illustrated.md
+  paper/where-...-20261215-1830-6956e975.md -> paper/where-von-neumann-stopped.md
+  where-von-neumann-stopped.pdf           -> paper/where-von-neumann-stopped.pdf
+  paper/vn-paper-figures-21-20261215-1740.zip -> paper/vn-paper-figures-21.zip
+  0_Sort/                                 -> archive/
+  0_Sort/*.zip, *.zip.bin                 -> archive/snapshots/
+  0_Sort/*.md, *.pdf                      -> archive/superseded/
+
+WHAT DISAPPEARED
+  figs/ (72 files)                        paper/figs/ is the copy that stays, and it is the
+                                          one the canonical file's relative paths resolve to.
+  paper/vn-paper-...-5f5cbac1.pdf         the same bytes as the PDF at paper/.
+  assets/*.png (45 files)                 no Markdown references a PNG; the JPEGs are the
+                                          same render; build_logos.py rebuilds both.
+  assets/where_von_neumann_stopped_logo.* two files that duplicate assets/logo.*
+  seven compiled binaries                 rebuilt with gcc; now in .gitignore.
+
+WHY THE PAPER SITS AT paper/
+Relative image paths resolve from the directory the Markdown file is in. The
+canonical file references figs/..., so figs/ has to be its sibling: paper/figs/.
+The illustrated file references ../assets/..., which resolves from paper/ as well.
+Both render on GitHub, in a PDF build, and in an editor from that one directory.
+That is the whole reason the root files moved down a level.

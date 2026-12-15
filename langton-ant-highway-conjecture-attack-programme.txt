@@ -1,0 +1,654 @@
+LANGTON'S ANT: THE HIGHWAY CONJECTURE, DEFINED PROPERLY
+An attack programme. 13 December 2026.
+
+Labels used throughout:
+  [PUB]  published; citation given, nothing new claimed
+  [MINE] computed today, reproducible with the appendix script
+  [SPEC] speculation or strategy, explicitly not a result
+  [OPEN] open in the literature as of the sources cited
+
+
+0. WHAT THIS IS
+
+The conjecture is forty years old and the honest summary is that nobody has a route.
+What has changed in the last eighteen months is that the literature has got much
+sharper about what would have to be proved. That sharpening is the useful thing to
+build on. This document does four things and no more:
+
+  - fixes the statement so every term in it is decidable by a finite computation;
+  - splits it into sub-claims and names the one that would make the problem finite;
+  - lists candidate invariants together with the published results that already kill
+    the obvious families, so no time is spent on them;
+  - orders the experiments that would sharpen the definition, each with a pass and a
+    fail condition, and a kill-test any proposed proof must survive.
+
+Nothing here proves the conjecture. Nothing claims progress that has not been made.
+Where I am guessing, it says so.
+
+
+1. THE STATEMENT, EXACTLY
+
+1.1 The two published forms
+
+Standard form, verbatim from Gajardo, Moreira and Goles, Discrete Applied Mathematics
+117:41-50, 2002 [PUB]:
+
+  "For any initial configuration with finite support, the ant eventually starts
+   building the periodic highway, in some unobstructed direction."
+
+Sharp form, from the 2026 preprint on finite-support periodic highways (Research
+Square doi 10.21203/rs.3.rs-10516269/v1, 30 Jul 2026; also Zenodo 21381637) [PUB],
+Conjecture 1.1:
+
+  "For every finite initial black set and every initial pose, there is a time after
+   which the ant's future turn trace and path agree with the standard period-104
+   highway up to lattice translation, quarter-turn rotation, and cyclic phase shift.
+   Finite cells outside the future path may remain as stationary debris; equality of
+   the entire colouring is not asserted."
+
+The second is what people actually mean, and the debris clause is load-bearing: the
+highway is built on top of the mess the ant made, and the mess never goes away. Any
+statement demanding the whole colouring become periodic is false for every
+configuration with debris, including the empty grid.
+
+1.2 Five ambiguities that matter
+
+(a) Which clock. "Enters the highway" means three different steps:
+      - turn trace becomes 104-periodic: 9,977 from the empty grid [PUB, OEIS
+        A261990; MINE, reproduced exactly; 9,978 under the inclusive convention];
+      - last step reading a chaos-era cell: 10,183 [PUB];
+      - local colouring becomes 104-periodic in the moving frame: 10,493 for a 13x13
+        window around the ant [MINE].
+    A spread of about 500 steps. Every quantitative claim about onsets has to name
+    the clock. "About 10,000" in the older literature is rounding across all three.
+
+(b) Which cells count. "The highway reads 22 cells per lap" is common shorthand and
+    wrong as stated. Twenty-two is the number of translation classes of the cells a
+    period reads, and separately the number of possible boarding phases (3.2, D5). A
+    104-step window touches between 40 and 52 distinct cells depending on where you
+    cut it, because the cut lands inside revisits [MINE]. The invariant number is 22.
+
+(c) "Eventually" is exists-t forall-s>=t, and papers sometimes report the inclusive
+    variant. 9,977 versus 9,978 is not pedantry when onsets are compared across
+    papers, which they now are.
+
+(d) "Some unobstructed direction" (2002) is weaker than what is observed. The drift is
+    always (+-2,+-2) per 104 steps, all four diagonal signs at equal frequency [PUB,
+    and reproduced over 33.6M configurations]. Nothing non-diagonal is observed for
+    this rule; non-diagonal highways exist only for generalised ants (see G4, section 5).
+
+(e) Initial pose. The 2026 form quantifies over it, the 2002 form does not. For the
+    empty grid symmetry absorbs it; in general it is four extra cases and it matters
+    for boarding phases.
+
+1.3 Which variant is meant, and which are decoys
+
+The real one: finite support, unbounded number of black cells, unbounded spread, any
+pose. The rest are weaker or are not the conjecture:
+
+  - bounded box (all black cells inside k x k): weaker, and this is where all the
+    enumeration lives. Fully settled for k <= 5 [PUB: 33,620,498 configurations, all
+    certified under a certificate sufficient for the highway to continue for ever;
+    longest onset 233,232 at k=5; shortest 32].
+  - fixed density: not a parameter of the conjecture; it only moves onset statistics.
+  - "the ant returns to the origin" or "the whole pattern becomes periodic": false,
+    and the generalised-ant literature is the warning (G4, section 5).
+
+
+2. DECOMPOSITION
+
+2.1 The target is one finite object
+
+The highway is a genuine periodic orbit of the joint (grid, position, heading) system
+in a frame moving with drift (+-2,+-2). Consequence, and the reason the problem is
+attackable at all: entering the highway is a finite certificate. Verify 104 steps of
+turn trace, the drift, and that the ant has escaped the bounding box of everything it
+touched before entry; the future follows by induction. The 2026 enumeration uses
+exactly such a certificate, and its "strict" version is sufficient, not merely
+necessary.
+
+So the conjecture is not "does something complicated go on for ever". It is: every
+finite-support state reaches one named finite orbit, up to eight symmetries.
+Reachability into a finite set is the kind of thing that can be proved.
+
+2.2 Sub-claims
+
+  D0. The trajectory is unbounded for every finite-support configuration.
+      PROVED. Bunimovich and Troubetzkoy, J. Stat. Phys. 67:289-302, 1992. The
+      argument is the corner argument: reversibility makes any bounded orbit periodic;
+      take the visited cell furthest up-and-right; each visit flips it, so on
+      alternate visits the ant must step into never-visited territory.
+      Attribution note: this is routinely called the Cohen-Kong theorem and that
+      attribution is wrong. Ian Stewart's Scientific American piece (271:104, July
+      1994) put the name on it, and Gale, Propp, Sutherland and Troubetzkoy (Math.
+      Intelligencer 17(3):48-56, 1995) state explicitly that the attribution given
+      there is incorrect. Cite Bunimovich-Troubetzkoy.
+
+  D1. The highway is a single orbit up to translation and the eight symmetries.
+      PROVED BY COMPUTATION, and it is a finite check: exhibit the period-104 word and
+      check it closes. Not in dispute. It is what makes "the" highway meaningful.
+
+  D2. Every finite-support state reaches D1. OPEN. This is the conjecture.
+
+  D3. Bounded active core. For every finite-support state there is a D and a time
+      after which no cell more than D behind the travel frontier is ever read again,
+      and every cell that can influence the future lies in a bounded window around
+      the ant. OPEN: Problem 11.1 of the 2026 preprint, and the crux. If D3 holds, the
+      state space modulo translation is finite, determinism forces eventual
+      periodicity, and the conjecture reduces to a finite check per orbit class.
+
+  D4. Periodic classification: every positive-growth periodic highway admitted by
+      finite support is D1. OPEN: Problem 11.2 of the same preprint. Needed for "the"
+      highway; without it D3 gives only "some periodic regime".
+
+  D5. Entry is possible only at 22 of the 104 phases, and each of the 22 is realised.
+      PROVED (Zenodo 10.5281/zenodo.24224324, 14 Nov 2026). The 22 are the phases at
+      which the highway reads a cell for the last time: 15, 20, 23, 24, 25, 29, 30,
+      71, 82, 89-93, 96-103. So D2 sharpens to: every finite-support state boards at
+      one of 22 explicitly known states.
+
+  D6. One black cell implies the highway. Reported as proved and Lean-checked, not
+      peer-reviewed [PUB, cited in the Zenodo note]. Strong evidence, not a citation
+      to lean on.
+
+2.3 The smallest true statement that would imply the conjecture
+
+  D3 + D4 + D1 + a finite check.
+
+D3 turns an infinite-state convergence problem into a finite one. D4 removes the
+possibility that the finite object reached is some other cycle. D1 and the finite
+check are already in hand. Everything else on the list is proved or is a consequence.
+
+That is the strategic content of this document: the conjecture is one hard statement
+(D3) plus one unglamorous one (D4), and only D3 needs a new idea.
+
+What D0 does not give: unboundedness is compatible with the ant wandering for ever
+through ever-larger regions. The 2026 preprint says exactly this, and it is why the
+corner argument cannot be pushed. Unbounded is not "eventually periodic".
+
+
+3. CANDIDATE RULES AND INVARIANTS
+
+3.1 What is already dead
+
+  - No potential function of the obvious shape. Proposition 4.4 of the 2026 preprint:
+    no nonconstant affine combination of (escaped cells E, visited cells V, black
+    count k, boundary length beta) is monotone along trajectories. Every "find a
+    quantity that decreases" proposal in that family is excluded. Do not re-run it.
+
+  - No local pumping. Theorem 4.1 of the same preprint: equal local cores may connect
+    through arbitrarily distant explored territory, so a later merge can be a split.
+    Any argument of the form "this local pattern recurs, therefore the future is the
+    same" is invalid for this rule.
+
+  - No general potential function at all, in the strong sense. The rule is
+    Turing-universal: Gajardo, Moreira and Goles 2002 show one ant on a finite
+    configuration evaluates any boolean circuit, so cell reachability is P-hard.
+    Universality forbids a decision procedure uniform in the rule. It does not forbid
+    a proof for this rule; see 6.1.
+
+  - The highway is not an attractor in any dynamical-systems sense. The update map is
+    a bijection on finite-support states [MINE: 0 failures in 300 random states, and
+    the inverse step is in the appendix]. A bijection has no absorbing set and no
+    basin. If B is the set of states that never reach the highway, B is forward and
+    backward invariant, so B is a union of whole bi-infinite orbits. "Attractor" is a
+    statistical word here; using the dynamical one will send a proof looking for a
+    basin that cannot exist.
+
+3.2 What the highway's arithmetic forces
+
+Cheap, and they are filters on any candidate counterexample or candidate highway.
+
+  - Parity lock. Each step flips heading parity (turn by +-1) and flips position
+    parity (move one cell, so x+y changes parity). Hence heading parity = x+y mod 2,
+    up to a constant, is invariant, and the state space splits into two invariant
+    halves. Consequence for any highway with period p and drift (a,b): p = a+b mod 2.
+    For (2,2) and p=104, a+b=4: consistent. A candidate highway with odd period and
+    even drift is impossible. The 2026 preprint's residue identities are the deep
+    version of this.
+
+  - Growth. Net black cells per period: 12 [PUB; MINE]. The 2026 preprint proves any
+    finite-support periodic highway has strictly positive net black growth divisible
+    by four, and g >= 2*max(|a|,|b|). For drift (2,2) that bound is 4; 12 clears it.
+
+  - Period floor. No finite-support periodic highway has period <= 48 (2026 preprint,
+    computer-assisted with Lean-checked kernels). A counterexample cannot be short.
+
+  - Turn balance. 58 right, 46 left per period, net +12 [PUB; MINE]. With the parity
+    lock this pins the heading rotation per period to a multiple of 4, which is why
+    the path translates instead of turning.
+
+  - Twenty-two boarding phases (D5): the entry set is finite and explicit.
+
+3.3 What the structure implies about a proof
+
+If the entry set is 22 phases of a known orbit (D5), and entry is certified by 104
+steps (D1), then the conjecture is exactly: every finite-support state reaches one of
+22 explicitly known finite states. That is a far better object than "eventually builds
+a highway", because the target set can be written down. What is missing is any reason
+the target set is unavoidable, and that is D3.
+
+3.4 Five candidates, and where each breaks
+
+  C1. Frontier monotonicity. The maximum along-track coordinate is non-decreasing
+      after some time. TRUE (it follows from unboundedness) and useless: it does not
+      separate a highway from an orbit that keeps enlarging a 2D region. Breaks at:
+      everything.
+
+  C2. Defect count in the highway frame. Count cells disagreeing with the highway
+      pattern in the moving frame; hope it decreases. Breaks immediately: the frame is
+      defined only once you are on the highway, so the quantity is undefined exactly
+      where it is needed. Any repair (fit a frame to the current pattern) solves the
+      entry problem first.
+
+  C3. Round structure with a monotone parameter. This is the shape of the Skelet #17
+      proof (section 6): a finite abstraction in which each round provably grows a
+      parameter. For the ant, a round would be a sweep across the built pattern.
+      [SPEC] I tested the naive version on the empty-grid transient: cut the path at
+      reversals of the along-track coordinate and look at segment lengths. Result
+      [MINE]: 4,985 segments before onset, median 2, maximum 12, mean 2.0, no
+      period-doubling, no 2-adic structure. The naive segmentation is the wrong one:
+      coordinate reversals are noise. A real round has to be cut at "return to
+      previously explored territory" events. That is experiment E5, and it is not the
+      one I ran.
+
+  C4. Modular invariants. Search for linear functionals mod m that are conserved.
+      Mod 2 the parity lock is the only one, and it is a symmetry, not a potential.
+      Any nonzero linear invariant mod m would restrict the reachable state space in a
+      way that could be pushed; finding one is cheap to test and would be news. Pass
+      condition: a nontrivial invariant that is not the parity lock. Fail: only the
+      parity lock, which is the expected outcome.
+
+  C5. Active-core depth. The distance behind the frontier beyond which the future
+      never reaches. This is measurable, and it is the empirical face of D3. [MINE,
+      one configuration, 150,000 steps]: in the highway the future touches nothing
+      more than 4 cells behind the ant; during the transient the deepest reach behind
+      is 41 (at step 3,000) and 15 (at step 1,500); ahead-reach is the road being
+      built. So on this evidence the bound in D3 is small, of order tens of cells.
+      Where it breaks: one configuration proves nothing, and the measurement uses the
+      along-track projection only. E3 is the census.
+
+
+4. COMPUTATIONAL PROGRAMME
+
+Ordered by what each would buy, not by cost. All of it runs in standard-library Python
+on a laptop; the reference implementation and the three harnesses are in the appendix
+and run in seconds to minutes. Nothing here needs a cluster, and none of it is worth
+doing on a cluster before the definitions are fixed.
+
+E1. Do not redo the enumeration. Already done, properly, and published [PUB]:
+    33,620,498 configurations for k <= 5, every one certified under a certificate
+    sufficient for the highway to continue for ever, with a second independent
+    simulator reproducing the onset histogram bit for bit; plus 4,730,000 random draws
+    up to 512x512 with up to ~131,000 black cells, all certified. Adding k=6 (2^36 =
+    68.7 billion) is compute, not knowledge. Any "6x6 exhaustive" figure circulating in
+    a problem database should be treated as unverified until the certificate is
+    published; the k=5 work is the credible reference point.
+
+E2. Tail of the onset distribution. The k=5 histogram already exists on disk (33.5M
+    samples, 128 onset bins per the published write-up). Fit the survival function
+    P(onset > T) and ask whether the tail is exponential or heavy, and whether the
+    fitted tail index is stable across k = 2,3,4,5.
+    PASS: a stable tail shape across k. That makes "onset" a law with a tail you can
+    reason about, and it makes E6 a search inside a known distribution.
+    FAIL: the tail index drifts with k. Then onset is an artefact of box size and no
+    statistic built on it means anything.
+    Cost: minutes, no simulation.
+
+E3. Active-core census. The highest-value experiment, because D3 is the crux. For N
+    random configurations: run each to onset plus a fixed horizon, record the last
+    read time of every cell, and measure the maximum depth behind the travel frontier
+    of any cell read after time T, for T across the run. Also measure the lateral
+    width of the same set, since the along-track projection is only one direction.
+    PASS: a depth D that is stable in T and does not grow with onset, small enough
+    (say < 100) to make the translated state space finite and small. That is the
+    quantitative form of D3 and the first honest target for a proof.
+    FAIL: depth grows with onset or with configuration size. Then D3 as stated is
+    false, the finite-state reduction is unavailable, and the conjecture needs a
+    different route. This is the one experiment whose failure changes the programme.
+    Cost: N=1,000 configurations, ~1e8 steps, minutes in Python.
+
+E4. Boarding-phase census. D5 says only 22 phases are possible. Measure which phases
+    random configurations actually use, and whether the phase predicts onset. The
+    Zenodo note reports 9,393 simulated ants reaching only 13 of the 22.
+    PASS: a phase distribution stable across configuration families. Then the entry
+    state is a low-dimensional statistic and D2 becomes "reach one of 22 states",
+    which is a target you can aim a proof at.
+    FAIL: phases scattered by family, no stable distribution. Then the 22-phase result
+    is a constraint on entry but not a description of it.
+    Cost: minutes.
+
+E5. Round decomposition of the transient. The experiment C3 says is the real one. Cut
+    the transient at events where the ant re-enters territory it explored more than
+    some window ago, not at coordinate reversals; measure the length and shape of each
+    round; test for a self-similar (ruler-sequence, 2-adic) structure of the kind the
+    Skelet #17 proof exploits.
+    PASS: rounds whose lengths follow a recursive rule with a parameter that provably
+    grows. That is the only route I can see to a D3 proof, and it would be the
+    analogue of Xu's list abstraction.
+    FAIL: no recursive structure. Then the "abstract it to a rewriting system"
+    template has nothing to grip, and the honest conclusion is that the ant's 2D
+    transient is not a 1D list in disguise.
+    Cost: an afternoon of coding, minutes of compute per configuration.
+
+E6. Targeted search for a non-highwaying configuration. Not random search (done, 4.7M
+    draws, zero exceptions). Hill-climb or evolve on onset, starting from the longest
+    known transients (233,232 at k=5; 1,323,594 in a 512x512 box).
+    PASS for the conjecture: onset saturates at a bound that does not grow with the
+    search budget, and that bound becomes the quantitative form of the conjecture.
+    PASS for a counterexample: onset grows without bound as the search budget grows,
+    with the growth visible in the record, and the witness survives the strict
+    certificate. That would be the first real news in forty years.
+    FAIL: nothing either way. A failed search is not evidence; only the shape of the
+    growth curve is.
+    Cost: hours; the published adversarial sweep already did 3.5M evaluations with no
+    exception, so this only pays if it targets a structural hypothesis from E5.
+
+E7. Certificate audit. Read the strict certificate in the published enumeration and
+    check it is sufficient rather than necessary: heading periodicity, the escape
+    margin checked at every one of the last 104 positions, and a period footprint
+    narrower than the 20-period displacement. If it is sufficient, every certified
+    run is a theorem about that configuration, and the enumeration numbers can be
+    quoted without hedging. If it is not, the k<=5 results are evidence only.
+    PASS/FAIL is a proof-reading outcome, not a computation, and it is cheap.
+
+
+5. THE GATE: WHAT COUNTS AS DEFINING IT BETTER
+
+A definition is improved when all four hold. This is the bar I would hold the next
+round of work to, including my own.
+
+  G1. Every term is decidable by a finite computation. "Builds the highway" must be a
+      certificate you can check in 104 steps plus an escape test, not a judgement about
+      a picture. D1 and the strict certificate already do this; anything written
+      without it is not a definition.
+
+  G2. The target set is finite and written down. 22 phases times 8 symmetries is
+      finite and written down (D5). A definition that leaves "the highway" as "some
+      periodic behaviour" has not been improved.
+
+  G3. The hard part is isolated as a statement about a bounded region or a finite
+      state space, and that reduction is proved, not measured. D3 is that statement.
+      Until D3 is proved, the definition is better but the problem is the same size.
+
+  G4. It survives the kill-test: apply the proposed argument to the generalised ant
+      LLRRRL (rule word LLRRRL, six states). Lutfalla, arXiv:2505.05426 (May 2025),
+      proves that ant has non-diagonal highways, increasing-rectangle behaviour and an
+      infinite family of diagonal highways from finite configurations, and LLRLRLL has
+      cone behaviour. Any definition or proof that would also "establish" the highway
+      for LLRRRL is wrong, because for that rule the conclusion is false. This test
+      costs nothing and it kills most general arguments on contact.
+
+Red herrings, so they are not repeated:
+
+  - More enumeration as a substitute for a definition. k=6 is 2^36 and buys a bigger
+    number, not a smaller problem.
+  - "Attractor". There is no basin, because the map is a bijection (3.1). The word
+    invites a proof strategy that cannot work.
+  - Universality as an obstruction. It obstructs a uniform decider, not a proof for
+    one rule (6.1).
+  - Any invariant that is monotone only on the highway. On the highway the dynamics is
+    a cycle; everything is monotone there. The content is the transient.
+  - Any claim resting on an unverified exhaustive sweep. Certificate or it did not
+    happen.
+  - "Every simulation agrees." Forty years of agreement is the reason to take the
+    conjecture seriously, not evidence for it. The 2025 counterexample to the
+    generalised version is the standing reminder: a property true of every run of the
+    base model was false in the natural generalisation, and no amount of simulation
+    would have found it.
+
+
+6. THE SKELET #17 VIDEO: IS IT A SOLUTION?
+
+6.1 What the video actually does
+
+"Skelet #17: The Last Obstacle to solving Busy Beaver 5", channel NLogSpace, 57:41,
+published 6 Nov 2026. It follows Chris Xu's proof (paper: chrisxudoesmath.com/papers/
+skelet17.pdf) that the 5-state machine 1RB---_0LC1RE_0LD1LC_1RA1LB_0RB0RA never halts.
+
+The method, in three steps:
+
+  1. The machine is equivalent, on the relevant states, to a rewriting system on lists
+     of numbers with five rules (Xu: Overflow, Halt, Zero, Halve, Increment). That
+     equivalence is the hard part and it is proved, not observed.
+  2. The list encodes a counter read in Gray code. Incrementing it walks the ruler
+     sequence (the 2-adic valuation), which is why the machine's structure looks
+     self-similar across scales.
+  3. An induction over rounds shows each round takes a state (0,2,4,...,2^(2k),0) to
+     (0,2,4,...,2^(2k+2),0) for every k, so the list grows for ever and the machine
+     never halts (Xu, Theorem 1.3).
+
+6.2 What transfers, and it is not nothing
+
+  (a) The meta-lesson, which is the important one. BB(5) needed ~90 million machines
+      decided by automated deciders and then one holdout decided by a bespoke human
+      proof. Universality of Turing machines did not prevent that proof. By the same
+      logic, the P-hardness of the ant (Gajardo-Moreira-Goles) does not prevent a
+      proof for the two-rule ant. Anyone who argues "it is universal, so it cannot be
+      proved" is making an argument that BB(5) already refuted in practice.
+
+  (b) The technique shape: a faithful finite abstraction, plus a parameter that
+      provably increases across abstraction steps, plus an induction. That is exactly
+      the shape D3 needs: an abstraction of the transient in which each round grows
+      something.
+
+  (c) The right decider to import is not the halting decider but the translated
+      cycler. The highway is a cycle in a frame translating by (+-2,+-2); the
+      bbchallenge "translated cycler" decider certifies precisely that shape of
+      behaviour. Restated in that language, the highway conjecture says: every
+      finite-support configuration is eventually caught by a translated-cycler
+      argument. That is a useful restatement because it names the proof obligation
+      (exhibit the cycle and a certificate that it continues) and the obstacle (the
+      certificate cannot be produced without already knowing the entry).
+
+6.3 What does not transfer, and why this is a rhyme rather than a bridge
+
+Dimensionality, and it is decisive. Xu's list abstraction is faithful because the tape
+is one-dimensional and the head only ever touches the ends of the list: the state of
+the world is a finite list, and the abstraction loses nothing. The ant's head moves on
+a plane and can re-enter territory it left thousands of steps ago, at a distance, and
+what it finds there depends on everything in between.
+
+That is not a hand-wave: it is Theorem 4.1 of the 2026 preprint. Equal local cores may
+be connected through arbitrarily distant explored territory, so a later merge can be a
+split. The 1D list has no such failure mode; the 2D grid is made of it. So the
+abstraction that makes Skelet #17 provable has no known analogue for the ant, and
+producing one is the same problem as D3.
+
+What would have to be shown for the video's method to count as a solution of the
+highway conjecture:
+
+  1. a finite abstraction of the ant's transient that is provably faithful (the
+     analogue of the five list rules, proved, not fitted);
+  2. a parameter of that abstraction that provably increases across rounds;
+  3. an induction that closes, with the entry certificate of D1 as its base case.
+
+The video supplies none of the three for the ant. It supplies a precedent that such
+proofs exist for rules of comparable size, which is genuinely encouraging: the ant is
+an 8-state turmite (2 colours times 4 headings), the same order of complexity as a
+5-state Turing machine, and the BB(5) holdouts were exactly the machines that needed
+this style of argument. So a hand proof is not absurd. It is also not available.
+
+One asymmetry worth stating, because it cuts against the analogy: Skelet #17 is a
+halting question, and halting questions have a two-sided structure (halt or not). The
+highway conjecture is a convergence question with three possible outcomes (highway,
+some other periodic regime, no periodic regime at all), and the third is compatible
+with everything currently proved. That is why D4 exists as a separate sub-claim. A
+non-halting proof has no such case split.
+
+Verdict: the video is the strongest available evidence that a tiny universal rule can
+be fully decided by hand, and the right thing to take from it is the proof shape and
+the translated-cycler framing. It is not a solution to the highway conjecture, and the
+specific reason it is not is that its abstraction depends on the tape being a line.
+
+
+7. STATUS AND THE ORDER OF WORK
+
+Where this leaves it: the statement is now finite in every term that matters, the
+target set is explicit (22 phases, 8 symmetries, one 104-step certificate), and the
+whole difficulty sits in one lemma (D3) plus one classification (D4). That is a better
+place than "every simulation says so", and it is not progress on the conjecture.
+
+If one thing is done next, it is E3. It is the only experiment whose failure changes
+the programme, it takes an afternoon, and it converts D3 from a slogan into a number.
+
+If two things, E2 runs free off the existing k=5 histogram while E3 runs.
+
+E5 is the only experiment that could produce a route to a proof, and it should be
+attempted only after E3 says the finite-state reduction is available, because E5 is
+the attempt to build the abstraction that D3 asserts exists.
+
+The one sentence version: the conjecture is not hard because the highway is mysterious,
+it is hard because nothing forces the ant to stop making new mess. D3 is the statement
+that it stops. Everything else is bookkeeping.
+
+
+APPENDIX: REFERENCE IMPLEMENTATION AND HARNESSES
+
+Numbers quoted as [MINE] in this document are printed by `python3 highway_kit.py`.
+Conventions: ant starts at (0,0) facing +x; on a white cell it turns right, flips to
+black, steps forward; on a black cell it turns left, flips to white, steps forward.
+Onset is the turn-trace definition: smallest s with turns[t] == turns[t+104] for all
+t >= s. Reversing the handedness mirrors everything and changes no count.
+
+#!/usr/bin/env python3
+"""highway_kit.py - reference implementation and experiment harnesses for the
+Langton ant highway conjecture. Standard library only. Python 3.8+.
+Run: python3 highway_kit.py          (checks, about 5 seconds)
+     python3 highway_kit.py core 5000   (active-core census, N configs)
+     python3 highway_kit.py rounds      (round decomposition of the transient)
+"""
+import random, statistics, sys
+
+DX = (1, 0, -1, 0); DY = (0, 1, 0, -1)     # E N W S
+WHITE_RIGHT = True                          # white cell -> turn right (standard rule)
+
+
+def simulate(cells, cap):
+    """cells: iterable of (x,y) black cells, ant starts at (0,0) facing E.
+    Returns dict with turn trace, positions, black count, and the turn-trace onset:
+    smallest s such that turns[t] == turns[t+104] for all t >= s (0-based index)."""
+    g = {}
+    for c in cells: g[c] = 1
+    x = y = 0; d = 0; turns = []; pos = []; black = []; nb = len(g)
+    for _ in range(cap):
+        k = (x, y)
+        if g.get(k, 0):
+            d = (d - 1) & 3; g[k] = 0; turns.append(-1); nb -= 1
+        else:
+            d = (d + 1) & 3; g[k] = 1; turns.append(1); nb += 1
+        x += DX[d]; y += DY[d]
+        pos.append((x, y)); black.append(nb)
+    last = None
+    for t in range(len(turns) - 104):
+        if turns[t] != turns[t + 104]: last = t
+    return dict(turns=turns, pos=pos, black=black, grid=g,
+                onset=(last + 1) if last is not None else None)
+
+
+def step(g, x, y, d):
+    if g.get((x, y), 0): d = (d - 1) & 3; g[(x, y)] = 0
+    else: d = (d + 1) & 3; g[(x, y)] = 1
+    return x + DX[d], y + DY[d], d
+
+
+def inv_step(g, x, y, d):
+    """Exact inverse: the map is a bijection on finite-support states."""
+    px, py = x - DX[d], y - DY[d]
+    was_black = 0 if g.get((px, py), 0) else 1
+    dprev = (d + 1) & 3 if was_black else (d - 1) & 3
+    if was_black: g[(px, py)] = 1
+    else: g.pop((px, py), None)
+    return px, py, dprev
+
+
+def check_reversibility(trials=300, seed=7):
+    rng = random.Random(seed); bad = 0
+    for _ in range(trials):
+        cells = {(rng.randint(-3, 3), rng.randint(-3, 3))
+                 for _ in range(rng.randint(1, 6))}
+        g = {c: 1 for c in cells}
+        x = y = 0; d = rng.randrange(4)
+        for _ in range(rng.randint(1, 150)): x, y, d = step(g, x, y, d)
+        snap = dict(g)
+        x2, y2, d2 = inv_step(g, x, y, d)
+        x3, y3, d3 = step(g, x2, y2, d2)
+        if (x3, y3, d3) != (x, y, d) or g != snap: bad += 1
+    return bad, trials
+
+
+def active_core(cells, cap, marks):
+    """For each T in marks: depth behind the travel frontier of any cell read after T,
+    and the lateral spread of that set. 'Behind' is along +(1,1) (the highway travels
+    toward -(1,1) in this implementation)."""
+    g = {}; 
+    for c in cells: g[c] = 1
+    x = y = 0; d = 0; seen = {T: set() for T in marks}; at = {}
+    for t in range(1, cap + 1):
+        k = (x, y)
+        if g.get(k, 0): d = (d - 1) & 3; g[k] = 0
+        else: d = (d + 1) & 3; g[k] = 1
+        x += DX[d]; y += DY[d]
+        for T in marks:
+            if t > T: seen[T].add(k)
+        if t in marks: at[t] = (x, y)
+    out = []
+    for T in marks:
+        p = at[T]; S = seen[T]
+        along = [(c[0] - p[0]) + (c[1] - p[1]) for c in S]
+        lat = [(c[0] - p[0]) - (c[1] - p[1]) for c in S]
+        out.append((T, len(S), max(along), max(lat) - min(lat)))
+    return out
+
+
+def rounds(cells, cap, onset):
+    """E5 harness: cut the transient at returns to territory explored long ago.
+    A round starts when the ant steps onto a cell whose last visit is more than
+    `lag` steps in the past. Returns the list of round lengths."""
+    g = {}; last = {}
+    for c in cells: g[c] = 1
+    x = y = 0; d = 0; lag = 50; marks = []; t = 0
+    while t < cap:
+        k = (x, y)
+        if g.get(k, 0): d = (d - 1) & 3; g[k] = 0
+        else: d = (d + 1) & 3; g[k] = 1
+        x += DX[d]; y += DY[d]; t += 1
+        if k in last and t - last[k] > lag: marks.append(t)
+        last[k] = t
+        if onset and t > onset: break
+    return [b - a for a, b in zip(marks, marks[1:])]
+
+
+if __name__ == "__main__":
+    what = sys.argv[1] if len(sys.argv) > 1 else "checks"
+    if what == "checks":
+        r = simulate([], 40000)
+        pos, tr, bl = r["pos"], r["turns"], r["black"]
+        print("turn-trace onset (empty grid):", r["onset"])
+        print("drift per 104 steps:", (pos[-1][0] - pos[-105][0], pos[-1][1] - pos[-105][1]))
+        print("turns per period: R", tr[-104:].count(1), "L", tr[-104:].count(-1))
+        print("net black growth per period:", bl[-1] - bl[-105])
+        print("translation classes of cells read per period:",
+              len({(c[0] - c[1], c[0] % 2) for c in pos[-104:]}))
+        print("reversibility failures:", check_reversibility())
+        print("active core (T, future cells, depth behind, lateral spread):")
+        for row in active_core([], 150000, (1500, 3000, 5000, 20000, 60000, 120000)):
+            print("   ", row)
+    elif what == "core":
+        n = int(sys.argv[2]) if len(sys.argv) > 2 else 50
+        rng = random.Random(1); out = []
+        for _ in range(n):
+            cells = {(rng.randint(-3, 3), rng.randint(-3, 3))
+                     for _ in range(rng.randint(1, 20))}
+            r = simulate(list(cells), 200000)
+            if r["onset"] is None: continue
+            out.append(max(row[2] for row in
+                           active_core(list(cells), r["onset"] + 4000,
+                                       (r["onset"], r["onset"] + 2000))))
+        print("configs", len(out), "depth behind: median", statistics.median(out),
+              "max", max(out))
+    elif what == "rounds":
+        r = simulate([], 12000)
+        rr = rounds([], 12000, r["onset"])
+        print("rounds before onset:", len(rr), "median", statistics.median(rr),
+              "max", max(rr), "first 20:", rr[:20])

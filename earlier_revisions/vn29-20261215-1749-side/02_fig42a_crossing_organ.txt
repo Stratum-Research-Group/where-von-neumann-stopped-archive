@@ -1,0 +1,58 @@
+02  Figure 42(a), the crossing organ, run as an organ
+
+1. What this item is.
+
+   The 8x8 block, 56 live cells, transcribed cell for cell at 600 dpi. Ports: a1 at the left
+   of A4 (3,-1), b2 above D1 (-1,3), b1 at the right of row 5, H5 (4,7), a2 below D8 (7,3).
+   The organ's job is to let two signals cross without interacting: a pulse into a1 comes out
+   at b1, a pulse into b2 comes out at a2, each unchanged, whether or not the other is
+   present.
+
+2. What is already established, from the package's own report.
+
+   2.1 The block transcribes cleanly: 8x8, 56 live cells.
+   2.2 The drawing is not an initially quiescent state. At t=0 it holds four excited
+       ordinary-up cells (A2, A8, G2, G8) and two excited confluent cells (D4 = C10,
+       E5 = C01), and the block runs a periodic background from the first step.
+   2.3 Injecting a1 alone put a pulse at b1 at step 15. Injecting b2 alone put nothing at a2
+       within 34 steps. With a live background neither observation can be attributed to the
+       injection.
+   2.4 The clock in 42(b) is validated separately: every cell period 2, two trains in
+       antiphase, exactly the 101010 and 010101 the book states.
+
+3. What is open.
+
+   3.1 Whether the crossing is a crossing. That needs the background removed, and the probe
+       does that: the automaton is deterministic, so the difference between a driven run and
+       the same run with the port connected but never pulsed is exactly the effect of the
+       injection, with the background cancelled.
+   3.2 Where the b2 pulse goes if it does not reach a2. The probe reports the step at which
+       each pulse's difference field stops and the state of the cell it stops at.
+   3.3 Whether the two pulses interfere when both are present.
+   3.4 The quiescent state the figure does not print. The probe runs the block from the
+       printed snapshot; it does not reconstruct the resting state the organ started from.
+
+4. The exact command.
+
+   The probe imports the package's own vn29.py and crossing.py. Point --pkg at the folder
+   that holds both; if you unzip this beside them, leave --pkg off.
+
+     python3 probe02_crossing_phase.py --pkg DIR
+     python3 probe02_crossing_phase.py --pkg DIR --steps 300
+
+   --steps sets the horizon, default 160. The run is seconds, not minutes. Two files are
+   written beside the script: probe02_results.txt and probe02_trace.txt.
+
+5. What a pass looks like.
+
+   5.1 At some phase of the background, the difference field of an a1 pulse reaches H5 as an
+       excitation the reference run never has, and the same for a b2 pulse at D8.
+   5.2 Section 3 of the output shows a single pulse's difference field staying local and
+       never touching an output port, so a difference at an output port can be attributed to
+       the pulse and not to the background.
+   5.3 A negative is also a result: the table gives the last step of each pulse's difference
+       field and the state of the cell it stops at.
+
+6. What to send back.
+
+   probe02_results.txt and probe02_trace.txt, with the --steps value you used.

@@ -1,0 +1,233 @@
+LANGTON'S ANT: THE VIDEO'S CLAIMS, AND WHAT I CHECKED
+Review of https://www.youtube.com/shorts/YJlLM_u7-C8
+"I gave a Minecraft chicken two rules and it made this (Part 1/3)", channel Catica,
+2:38, published 2026-11-19. Reviewed 2026-12-13.
+
+Every number in section 2 was produced by the script at the end of this file.
+Nothing in section 2 is quoted from the video or from a paper.
+
+====================================================================
+1. WHAT IT CLAIMS, AND THE STATUS OF EACH CLAIM
+====================================================================
+
+The video is Langton's ant, and then Turk and Propp's multi-colour vants, and
+then the two-state turmite that spirals at the golden ratio. The chicken is the
+tape head. Two rules, "right on grass, left on white, swap the block, step", is
+the ant.
+
+  claim 1  Two rules build a road, and at step 9,977 it starts repeating 104
+           steps while moving two blocks further along each time.
+           TRUE. Verified below, and it is the standard statement.
+
+  claim 2  "There's still no good explanation for why it starts at that step or
+           why it's a road at all."
+           TRUE, as a statement about proof. The highway conjecture (every
+           finite starting configuration eventually builds the 104-step
+           highway) is open. What is proven is only that the ant's path is
+           always unbounded (Cohen-Kong). Wikipedia, "Langton's ant", section
+           "Modes of behavior"; OEIS A126978 records 104n + 9977 with the start
+           point attributed to J. Propp.
+
+  claim 3  Longer lists give a square (9 colours), a triangle (12), diamonds
+           (11), a wide road (10), and a pair of lists gives the golden ratio.
+           TRUE, and it matches the published catalogue: LRRRRRLLR fills a
+           square, RRLLLRLLLRRR grows a filled triangle, LLRRRLRLRLLR is a
+           convoluted highway (Wikipedia, "Extension to multiple colors"), and
+           the phi spiral is Turk's two-state two-symbol turmite from Dewdney
+           1989, squares growing roughly by a factor phi (Turk, "Vants and
+           Turmites", Artificial Life 31(4):401-434, 2025, section 4.1).
+           "Two lists of turns" = two states. That is the turmite.
+
+  claim 4  "For almost every list, there's no way to look at it and say what it
+           will draw. You have to run it."
+           NOT ESTABLISHED, and it is the only claim that matters. See 3.
+
+====================================================================
+2. WHAT THE SCRIPT ACTUALLY PRINTS
+====================================================================
+
+Langton's ant from a blank grid (rule "RL"), 15 highway cycles:
+
+  period 104, drift (-2,-2) per period, direction unchanged across the cycle.
+  22 cells written per cycle, and the 22 written in cycle k+1 are exactly the
+  22 written in cycle k translated by the drift. Checked for 14 consecutive
+  cycles, all exact.
+
+So "104 steps, two blocks further along" is right to the digit, and the first
+104-cycle is already in place at step 9,977.
+
+Same rule, eight different finite starting configurations, 40,000 steps:
+
+  blank            period 104   drift (-2,-2)
+  1 black @(1,0)   period 104   drift (-2, 2)
+  1 black @(2,0)   period 104   drift ( 2,-2)
+  1 black @(0,2)   period 104   drift (-2, 2)
+  1 black @(3,1)   period 104   drift ( 2, 2)
+  2x2 block        period 104   drift ( 2,-2)
+  5x1 bar          period 104   drift (-2,-2)
+  diag 3           period 104   drift (-2, 2)
+
+Same period, same shift magnitude, all four diagonal directions. Which one you
+get depends on where you start. That matters for claim 4.
+
+How many lists settle at all? Every single-state vant with k <= 6 colours,
+30,000 steps, counted as settled only if the last six action-blocks of some
+period p <= 1500 are identical:
+
+  k=2:   4/4    k=3:  4/8    k=4:  6/16    k=5:  4/32    k=6: 10/64
+  total 28/124 settle. 96/124 do not settle in 30,000 steps.
+
+The 18 that settle and are not the degenerate all-same rule: RRL, LLR, RLRL,
+RRRL, LLLR, LRLR, RRRRL, LLLLR, RRRLLL, RLRLRL, RRLRRL, RRRRRL, LLLLLR,
+LLRLLR, LRLRLR, LLLRRR, plus RL and LR. The all-same rules (LLLL, RRRRRR, ...)
+settle with zero drift into a small symmetric figure, period 4k.
+
+Note the video's own example, LLRR, is not in that list, and that is not a
+contradiction: Wikipedia's LLRR claim is that it grows symmetrically, proved
+via Truchet tiles, not that it becomes periodic. "Symmetric" and "periodic" are
+different properties, and only one of them is what the script measures.
+
+The two ants of Lutfalla 2025 (arXiv:2505.05426), 200,000 steps:
+
+  LLRRRL  blank grid          no period <= 3000 found, bbox 89x87
+  LLRRRL  1 black @(1,0)      period 992, drift (4,4)   <- diagonal highway
+  LLRLRLL 1 black @(1,0)      period 12,  drift (0,2)   <- NON-diagonal highway
+  LLRLRLL 2x2 block           period 4,   drift (0,-2)  <- NON-diagonal highway
+
+The last two are the interesting ones: a highway that walks along an axis rather
+than a diagonal, from a finite starting configuration. Langton's ant never does
+that. That is the published result, and the short run here reproduces it.
+
+====================================================================
+3. THE CLAIM THAT DOES NOT HOLD
+====================================================================
+
+"For almost every list, there's no way to look at it and say what it will
+draw. You have to run it."
+
+Three separate things are being run together there.
+
+(a) It is a conjecture, not a theorem. What is proven is about the general
+    decision problem over a class: nontrivial turmites are Turing-universal
+    (Gajardo, Moreira, Goles, and "Nontrivial Turmites are Turing-universal",
+    2016), so some prediction problems are undecidable and circuit-value
+    questions are P-hard. Undecidability of a class is compatible with every
+    individual finite instance being decidable, and Gajardo-Goles-Moreira say
+    exactly that: for finite configurations the prediction problem is decidable
+    IF the highway conjecture holds. So the honest statement is "we cannot prove
+    it in general", not "there is no way to say what it will draw".
+
+(b) Running is proving, for finite statements. My 15-cycle check is a proof:
+    1,560 steps of computation settle, for all time, the statement "at step
+    9,977 the blank-grid ant is in a 104-cycle and stays in it for 15 cycles".
+    "You have to run it" is therefore not evidence against "these rules are
+    math". The run is the mathematics, at the cheap end of it. The thing that
+    genuinely needs a proof, and does not have one, is the unbounded statement.
+
+(c) A run does not even determine the rule. Section 2: RL gives all four
+    diagonal highway directions depending on the starting configuration, and
+    LLRRRL gives a period-992 diagonal highway from one configuration and
+    something else from the blank grid. "Run it" answers "what did it do", not
+    "what does it do". In the generalised class this is now a theorem: Lutfalla
+    (arXiv:2505.05426, May 2025) exhibits LLRRRL and LLRLRLL with qualitatively
+    different asymptotic behaviour from different finite configurations, so the
+    natural generalisation of the highway conjecture is FALSE. The original
+    conjecture is still open; the generalised one is dead.
+
+The strongest single sentence: the video's last line converts an open conjecture
+into a general impossibility, and the 2025 counterexample shows the impossibility
+is already false one step to the side.
+
+====================================================================
+4. THE SCRIPT
+====================================================================
+
+Self-contained, standard library only, runs in a few seconds. Change the rule
+string to test any list of lefts and rights. Rule "RL" is Langton's ant; the
+colour under the head cycles 0 -> 1 -> ... -> k-1, and rule[i] is the turn taken
+on colour i.
+
+SCRIPT BEGINS
+D = [(0,1),(1,0),(0,-1),(-1,0)]                     # N E S W
+
+def run(rule, steps, init=(), snap=()):
+    k = len(rule); turns = [1 if c == 'R' else -1 for c in rule]
+    grid = {c: 1 for c in init}; pos = (0,0); d = 0
+    S = bytearray(); P = []; out = {}
+    for i in range(steps):
+        c = grid.get(pos, 0)
+        d = (d + turns[c]) % 4
+        grid[pos] = (c + 1) % k
+        dx, dy = D[d]
+        S.append(D.index((dx, dy)) * 8 + c)
+        pos = (pos[0] + dx, pos[1] + dy)
+        P.append(pos)
+        if i + 1 in snap: out[i + 1] = (dict(grid), pos, d)
+    return grid, pos, d, S, P, out
+
+def period(S, P, maxp=1500, blocks=6):
+    """smallest p whose last `blocks` action-blocks of length p are identical"""
+    N = len(S)
+    for p in range(1, maxp + 1):
+        if N < blocks * p: break
+        if all(S[N-(i+1)*p:N-i*p] == S[N-p:N] for i in range(blocks)):
+            a, b = P[N-2*p-1], P[N-p-1]
+            return p, (b[0] - a[0], b[1] - a[1])
+    return None, None
+
+def bbox(g):
+    xs = [x for x, y in g]; ys = [y for x, y in g]
+    return max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
+
+# 1. the highway, and the 22 cells per cycle
+snap = set(9977 + 104 * k for k in range(16))
+g, p, d, S, P, out = run('RL', 9977 + 104 * 15 + 1, snap=snap)
+print("period, drift:", period(S, P))
+prev = None; ok = True
+for k in range(15):
+    a = out[9977 + 104 * k]; b = out[9977 + 104 * (k + 1)]
+    new = {(x - b[1][0], y - b[1][1]): v for (x, y), v in b[0].items() if (x, y) not in a[0]}
+    if prev is not None: ok = ok and (new == prev)
+    prev = new
+print("cells per cycle:", len(new), " every cycle is the previous one shifted:", ok)
+
+# 2. the same rule from eight finite starting configurations
+cases = {"blank": (), "1@(1,0)": ((1,0),), "1@(2,0)": ((2,0),), "1@(0,2)": ((0,2),),
+         "1@(3,1)": ((3,1),), "2x2": ((1,0),(2,0),(1,1),(2,1)),
+         "bar5": tuple((1,y) for y in range(5)), "diag3": ((1,1),(2,2),(3,3))}
+for name, init in cases.items():
+    g, p, d, S, P, _ = run('RL', 40000, init)
+    print("  %-9s period %s drift %s bbox %s" % (name, period(S, P)[0], period(S, P)[1], bbox(g)))
+
+# 3. how many lists settle, k = 2..6
+for k in (2, 3, 4, 5, 6):
+    settled = []
+    for bits in range(1 << k):
+        rule = "".join('R' if (bits >> i) & 1 else 'L' for i in range(k))
+        g, p, d, S, P, _ = run(rule, 30000)
+        per, dr = period(S, P)
+        if per: settled.append((rule, per, dr))
+    print("k=%d: %d/%d settle %s" % (k, len(settled), 1 << k, settled))
+
+# 4. the two 2025 counterexample ants
+for rule in ("LLRRRL", "LLRLRLL"):
+    for name, init in (("blank", ()), ("1@(1,0)", ((1,0),)), ("2x2", ((1,0),(2,0),(1,1),(2,1)))):
+        g, p, d, S, P, _ = run(rule, 200000, init)
+        per, dr = period(S, P, maxp=3000)
+        print("  %-8s %-8s period %s drift %s bbox %s" % (rule, name, per, dr, bbox(g)))
+SCRIPT ENDS
+
+====================================================================
+5. WHERE THIS TOUCHES THE PIPELINE
+====================================================================
+
+One gate, and the ant is the smallest instance of it. Two statements about the
+same object: "step 9,977 starts a 104-cycle" is finite, and a kernel can close
+it by computation; "every finite configuration builds a highway" is open, and no
+amount of computation closes it. Any verification pipeline worth having must
+return a proof for the first and refuse the second. If it returns the same green
+tick for both, it is Frontier160Invariants.lean with a different file name: the
+run happened, so it passed.
+
+The video's closing line is that same category error in prose. "You have to run
+it" is true of a finite claim and false of the reason the finite claim matters.

@@ -1,0 +1,107 @@
+PROVENANCE AUDIT OF THE cu DIRECTORY
+2026-12-15
+
+STANDING RULE, AT THE HEAD OF THE RECORD FROM NOW ON:
+  A result is recorded against the file that prints it, and any file named for a
+  result is run before the result is cited.
+
+Every .py file in cu/ was run. Nothing here is inferred from reading a script.
+
+--------------------------------------------------------------------------
+LIST 1. REPRODUCE WHAT THEY ARE NAMED FOR. 11 scripts.
+--------------------------------------------------------------------------
+
+  tape_book.py                 25,600-tape round trip, 0 wrong; 14-character
+                               alphabet; every code 4 bits; all-zero excluded.
+  ring.py                      5x5 ring, 16 cells, loop length 16, alive.
+  tap2.py                      20 output pulses in 80 steps, cycle period 16.
+  pattern_ring.py              14-cell cycle seeded 11101101110000, tap output
+                               printed; one-pulse control printed.
+  emitter.py                   81/81 arm returns; 81/81 X count = alpha*beta;
+                               travel table 2x2 = 24 moves.
+  emitter_gated.py             the window-is-a-counter finding, windows 19-21.
+  fig24.py                     270 cells, 90 periphery + 3 x 60 pulsers; 624 is
+                               the bounding box.
+  cu.py                        tape for (2,1,3,2); 65,536-combination round trip,
+                               0 wrong; sequencer closure over 875 parameter sets.
+  cu_v1.py                     identical output to cu.py. One of the two is
+                               redundant; keep cu.py.
+  vn29-20261215-0918-b-output.py   the five-placement table, record matched.
+  pp20f.py                     PP(1) as a flip-flop: 40 pulses from t+20, gaps 1;
+                               stop at t+40 leaves the last pulse at t+59. This
+                               is the true script for the Figure 20 result.
+
+  Also run, and they reproduce their own probes, but they are exploration
+  variants rather than named results: pp20b.py, pp20c.py, pp20d.py, pp20e.py.
+  pp20e is the near miss that gave t+24 before pp20f gave t+20.
+
+--------------------------------------------------------------------------
+LIST 2. NAMED FOR A RESULT THEY DO NOT PRODUCE. 9 scripts.
+--------------------------------------------------------------------------
+
+  b_out.py                 prints 0 pulses in 120 steps. The recorded output
+                           numbers come from an output cell at (-1,0). True
+                           script: vn29-20261215-0918-b-output.py. Note added
+                           to the file.
+  pp20.py                  every b train empty, 0 pulses in 70 steps. True
+                           script: pp20f.py. Note added to the file.
+  pp17_loop.py             "measured period None" at all four sizes. It uses
+                           the broken t=0 recurrence. True script:
+                           period_of_fixed in trace_alphabet.py, and the
+                           package pulser.
+  trace_alphabet.py        its trace and alphabet parts reproduce; its period
+                           column prints None for every size, from the same
+                           broken helper. Broken helper kept with a note and a
+                           corrected one added.
+  pp17.py                  reproduces a failure, not a result: "still alive
+                           after 60 steps: False". No period claim should cite
+                           it.
+  fig24b.py                builds and drives a 157-cell rebuild of the counter,
+                           not the 270-cell transcription. The blocks fire in
+                           order, b=T000, d=T020. True script for the 270-cell
+                           count is fig24.py; this is a rebuild and must be
+                           cited as one.
+  converter.py             its timing result (conversion costs 1 step) is right;
+                           its "is it really special" test does not discriminate,
+                           because a confluent's output does not kill an
+                           ordinary cell. True discriminating test:
+                           converter2.py test A with its control.
+  converter2.py            tests A and B correct; test C, the reverse direction,
+                           was faulty: it fed a special cell from an ordinary
+                           source, so the special cell died at t+1 and the quiet
+                           target was a symptom. Corrected in the package rev 2.
+  arm_from_machine.py      reproduces the arm being driven (C1 S_eps at step 33,
+                           C1 T130 at the end) but prints its own mismatch
+                           against arm3.py's frame B: False. The mismatch is a
+                           real open question, not a missing script.
+
+--------------------------------------------------------------------------
+LIST 3. RESULTS WITH NO SCRIPT THAT REPRODUCES THEM. 0.
+--------------------------------------------------------------------------
+
+Nothing in cu/ falls in this list. Every recorded number has a script that
+prints it, though for several the script is not the one named after it.
+
+--------------------------------------------------------------------------
+WHAT THIS MEANS FOR THE PAPER
+--------------------------------------------------------------------------
+
+Three claims need care, and none of them is unsupported, but each must cite the
+right file:
+
+  1. The Figure 17(b) rectangle and its period. The numbers reproduce from the
+     package pulser and from period_of_fixed. They do not come from pp17.py or
+     pp17_loop.py, which print failures. The attribution correction already sent
+     covers the naming of the organ; this covers the citation.
+
+  2. The counter counting. fig24b.py drives a 157-cell REBUILD, not the 270-cell
+     transcription. If the paper says the counter counts, it is a claim about the
+     rebuild and must say so.
+
+  3. The arm. arm_from_machine.py does not match arm3.py's frame B and says so
+     in its own output. Any arm claim must either quote the mismatch or be made
+     about the behaviour that does reproduce: C1 driven to S_eps and on to T130.
+
+Nothing in the third list means no paper claim rests on an unreproducible run.
+
+- Instinct

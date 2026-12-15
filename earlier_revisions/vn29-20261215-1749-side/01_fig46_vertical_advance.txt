@@ -1,0 +1,79 @@
+01  Figure 46, the arm's vertical advance: the stage (b) and stage (c) schedules
+
+1. What this item is.
+
+   Figure 46 (a) -> (b) -> (c), five cells A1 B1 A2 B2 B3, three printed ports.
+
+     frame (a)   A1 U        B1 U        A2 T100 special-right   B2 T100   B3 T010 ordinary-up
+     frame (b)   A1 T030 dn  B1 T020 lf  A2 T010 ordinary-up     B2 T010   B3 T010
+     frame (c)   A1 T100 sr  B1 T100 sr  A2 T010                 B2 T010   B3 T010
+
+     ports       s    left of row 2   (1,-1)   points right into A2
+                 s'/o left of row 3   (2, 0)   points right into the cell below A2
+                 o'   below B3        (3, 1)   points up into B3
+
+   The probe searches pulse schedules drawn from the p.275 symbol table: one feed at a time,
+   then two feeds with a phase offset between them. It scores the five cells against the
+   frame, cell by cell, and prints which cells differ and in which state.
+
+2. What is already established, from the package's own reports.
+
+   2.1 The string is a temporal schedule: each sub-sequence changes exactly one cell, in the
+       order the string lists them.
+   2.2 Gaps between sub-sequences do not fix the frame. Gaps of 0, 1, 2, 4 and 8 steps score
+       2, 3, 2, 2 and 2 of 5.
+   2.3 A growth sequence needs the target cell in U. Into an ordinary cell it does nothing.
+       Into a special cell the leading bits are eaten by the kill, so the destruction has to
+       complete before the construction starts.
+   2.4 One feed cannot do it. The printed string into s'/o as ordinary scores 4 of 5, A2
+       ending T000 where the frame wants T010. The same into o' as ordinary scores 4 of 5
+       with the same miss. Into s as ordinary, 2 of 5.
+   2.5 Driving 1100011001 into the cell below A2 sets A2 to T010.
+   2.6 The ports at 1200 dpi are (1,-1), (2,0) and (3,1). The earlier (2,1) is B3 itself, a
+       cell of the arm, not a port.
+   2.7 Run on 15 December at the probe's defaults: tier 2 reaches 5 of 5 on frame (b).
+       1142 of 7770 variants reach it. The shortest second feed is a single pulse into s, at
+       any phase 0 to 6, with the printed string into s'/o. Table in
+       results/probe01_tier2.txt.
+   2.8 Stage (c) does not reach 5 of 5 at those defaults. Best 3 of 5 from either port. The
+       two cells that never move are A1, which stays T030 ordinary-down, and B1, which stays
+       T020 ordinary-left, where frame (c) wants T100 special-right for both. Table in
+       results/probe01_tier3.txt.
+
+3. What is open.
+
+   3.1 Stage (c): what delivers a special pulse to A1 and B1, given that neither s nor s'/o
+       reaches them as a special. Tier 3 sweeps one feed over every sequence of up to three
+       symbols at every phase. Longer sequences are the next sweep.
+   3.2 Whether the two stages have to be one continuous drive or can be two, and where the
+       step boundary between them sits. The probe treats them as two drives: (b) settled,
+       then (c) from that state.
+   3.3 The full joint sweep at (b) (tier 4), for the schedules the tier 2 shape does not
+       cover: 6,162,000 runs, about three hours at the rate measured here.
+
+4. The exact commands.
+
+   The probe imports the package's own vn29.py. Point --pkg at the folder that holds it; if
+   you unzip this beside vn29.py, leave --pkg off.
+
+     python3 probe01_arm46_schedule.py --pkg DIR --tier 1
+     python3 probe01_arm46_schedule.py --pkg DIR --tier 2
+     python3 probe01_arm46_schedule.py --pkg DIR --tier 3
+     python3 probe01_arm46_schedule.py --pkg DIR --tier 4
+
+   Options: --maxlen N sets the longest symbol sequence swept, default 3. --phases N sets
+   the number of phase offsets, default 7. --out FILE sets where the table is written.
+
+5. What a pass looks like.
+
+   5.1 Tier 2 or 4: a variant reporting 5 of 5 against frame (b).
+   5.2 Tier 3 or 4: a variant reporting 5 of 5 against frame (c), that is A1 T100, B1 T100,
+       A2 T010, B2 T010, B3 T010, continuing from a 5 of 5 at (b).
+   5.3 In every tier, the two control rows report 5 of 5 unchanged: the frame sits still for
+       60 steps with no stimulus, and a port held quiescent for the length of the string
+       changes nothing.
+
+6. What to send back.
+
+   probe01_results.txt from each tier you run, or the --out files if you renamed them, and
+   the wall time printed beside each "best over N runs" row.

@@ -1,0 +1,12 @@
+probe 01: Figure 46 vertical advance, schedule search
+package: /home/akarta/Projects/0.WiP/Where Von Neumann Stopped, A Visit Flips the Cell/vn29_stage2_pkg
+frame (a): A1=U B1=U A2=T100 B2=T100 B3=T010
+
+controls (nothing should move without a stimulus)
+  frame (a), 60 steps, no stimulus                         5 of 5   all five match
+  port s'/o held quiescent for 19 steps                    5 of 5   all five match
+
+tier 4: stage (b) -- both feeds swept, 1110 sequences each, phases 0..6 each
+  60372900 runs. This is the long tier: it prints a line every 20000 runs and every
+  5 of 5 variant it finds, as it goes.
+  20000 of 60372900 runs, 17 s, best so far 3 of 5

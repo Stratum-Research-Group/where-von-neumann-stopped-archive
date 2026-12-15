@@ -1,0 +1,121 @@
+03_history - what a rewrite would and would not buy
+Where Von Neumann Stopped
+
+THE HISTORY AS IT STANDS
+Five commits, one author, no merges, no tags, one branch (main), all written between
+18:49:35 and 18:51:32 SAST on 2026-12-15.
+
+  b226725  18:49:35  Add paper, figure plates, project/chapter assets, and archival scripts
+                     243 files, 11,976 insertions
+  38f2c73  18:49:49  Add organized Langton's ant and 29-state von Neumann verification suites
+                   1,187 files, 376,122 insertions
+  19af522  18:50:41  Add k=6 100M-draw lossless dataset archives (part 1/2: chunks 000-249)
+                       8 files, 557 insertions
+  678e855  18:51:05  Add k=6 100M-draw lossless dataset archives (part 2/2: chunks 250-499)
+                       5 files
+  253a16d  18:51:32  Add complete historical archive, correspondence snapshots, and earlier revisions (0_Sort/)
+                     297 files, 50,842 insertions
+
+Every commit adds files and none modifies or deletes one, so the tip tree is the
+whole of the history's content: 562,362,213 bytes reachable, packed to 432.38 MiB.
+That is what a clone fetches. There is no earlier state worth reading and no
+decision recorded in a commit message that is not visible in the tree.
+
+WHAT STAYS IN HISTORY UNDER EVERY ROUTE
+data/ (213,908,618 B), tests/ (90,493,964 B), assets/ (65,463,450 B), paper/
+(19,114,812 B), figs/ (5,718,359 B), scripts/, and the four root files. Nothing in
+this plan proposes removing any of those from the tree or from the past.
+
+WHAT ONLY A REWRITE CAN REMOVE
+Deleting a file in a new commit removes it from the tip tree and leaves it in every
+earlier commit, so the clone still carries it. Measured on the sorted tree with the
+five commits intact: the pack stays at 432.38 MiB after 126 files and 71,416,982 B
+are deleted. Only a rewrite that replaces the old commits removes the bytes.
+
+Three blocks are worth a rewrite, in descending order of size:
+
+  archive/ (today 0_Sort/)   158,590,839 B   144 zips, 10 .zip.bin, earlier revisions
+  the PNG banners and logos   56,466,360 B   a second copy of every image in assets/
+  figs/                        5,718,359 B   byte-identical to paper/figs/
+  the duplicate PDF            8,652,557 B   byte-identical to the PDF kept at paper/
+
+A branch inside the same repository does not help: a branch is still history, and
+every clone still fetches it. To keep archive/ and stop paying for it, it has to
+live somewhere else - its own repository, a Release asset, or Zenodo.
+
+ROUTE A - keep the five commits, purge paths from all of them
+Each commit keeps its date and message; every commit ID changes.
+
+  # the tool, if you want the maintained one
+  pip install git-filter-repo
+  git filter-repo --invert-paths --path 0_Sort/ --path figs/
+  git remote add origin https://github.com/Stratum-Research-Group/where-von-neumann-stopped.git
+  git push --force-with-lease origin main
+
+  # without installing anything (this is what I measured)
+  FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --index-filter \
+      'git rm -r --cached --ignore-unmatch -q 0_Sort figs' --prune-empty -- --all
+
+Either way, the old objects stay reachable until every reference to them is gone.
+filter-repo handles that itself. filter-branch does not, and this is the step people
+miss - without it the pack does not shrink by a single byte:
+
+  git for-each-ref --format='%(refname)' refs/original | while read -r r; do git update-ref -d "$r"; done
+  git for-each-ref --format='%(refname)' refs/remotes | while read -r r; do git update-ref -d "$r"; done
+  git reflog expire --expire=now --all
+  git gc --prune=now
+
+Measured on a clone of the public repo, purging 0_Sort/ only, four commits kept
+(one became empty and was pruned):
+
+  before  432.38 MiB
+  after   299.17 MiB     133.21 MiB removed
+
+Costs: every commit ID changes, so any link, badge, citation or note that names a
+commit breaks; the working tree and the tree at HEAD are unchanged; the other
+deletions in this plan are not covered and need their own paths added.
+
+ROUTE B - collapse the five commits into one
+The five commits are import batches from a single afternoon, not a record of how the
+work went, so little is lost. This is the cheaper route and it needs no extra tool.
+
+  # after 02_sort.sh --apply, with the sort reviewed and committed
+  git checkout --orphan new-main
+  git add -A
+  git commit -m "Where Von Neumann Stopped: paper, figures, dataset, verification suites"
+  git branch -D main
+  git branch -m main
+  git for-each-ref --format='%(refname)' refs/original | while read -r r; do git update-ref -d "$r"; done
+  git for-each-ref --format='%(refname)' refs/remotes | while read -r r; do git update-ref -d "$r"; done
+  git reflog expire --expire=now --all
+  git gc --prune=now
+  git push --force-with-lease origin main
+  git remote set-head origin -a
+
+Measured, three variants:
+
+  sorted tree, archive/ kept, one commit          380.86 MiB   from 432.38
+  sorted tree, archive/ gone, one commit          247.65 MiB   from 432.38
+  sorted tree, five commits kept, no rewrite      432.38 MiB   no change
+
+Costs: the five commit messages and dates are gone, replaced by one commit dated the
+day you do this; every ID changes; and the same force-push consequences as Route A.
+
+WHAT A REWRITE DOES NOT DO
+The repository has been public since 18:49 today, so anyone could have cloned it,
+and a clone keeps its own copy of the objects it fetched. On GitHub, commits that
+are no longer reachable stay retrievable by their SHA through the API and the web
+until GitHub's own garbage collection runs, and forks keep whatever they already
+have. Removing something from history is not unpublishing it. If the material in
+archive/ was ever sensitive, that is a separate question from this plan, and the
+answer is not a force-push.
+
+RECOMMENDATION
+Route B, after the sort, with archive/ moved to its own repository first. One
+commit, 247.65 MiB clone, no extra tooling, and a history that matches what the
+repository is: a paper, its data, and its tests, imported once.
+
+If you would rather not force-push at all, do nothing here. The sort still removes
+71,416,982 B from the tip tree, and every future clone still costs 432.38 MiB
+because the five commits keep the old blobs. That is a real cost but not a broken
+repository.

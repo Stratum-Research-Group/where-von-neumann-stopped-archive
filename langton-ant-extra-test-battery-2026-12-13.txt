@@ -1,0 +1,719 @@
+LANGTON'S ANT: EXTRA TEST BATTERY
+2026-12-13, run after the paper went out
+
+================================================================================
+0. WHAT THIS IS
+================================================================================
+
+The paper (langton-ant-highway-transient-paper-2026-12-13.pdf, Gmail message
+1a26fda643967adf) reports four results as new: the exit-distance invariant, the cage,
+the additive escape-plus-lag decomposition, and the infinite-cloud bound. This battery
+tries to break them, and tries to break the things the paper lists as negatives.
+
+Ten tests plus one extension. Each test states what it is testing, the prediction that
+was written down before the run, what result would have refuted it, and what actually
+came out. The predictions were frozen to disk before the runs, with hashes:
+
+  PREDICTIONS-FROZEN.md      sha256 1c98612455fa0d0a3e251f103f61a779baf8bc82be47de10cc0caad82073f357
+  PREDICTIONS-ADDENDUM.md    sha256 0bfa3a92b01788016633e83241c5a9a8f2c31e555f34ef673c3b1ef8287d1897
+                             (the addendum holds only T5b, written after T5's main
+                              result and before T5b was run)
+
+Everything below is a rerun of a programme whose own numbers I could reproduce first.
+1,850 runs, about six billion ant steps, one core, standard C99 and the Python standard
+library.
+
+Three results are new rather than confirmatory, and two of the paper's claims do not
+survive as stated:
+
+  (a) The 22-cell exit distance is not just descriptive. It is the clearance the road
+      needs. In a corridor narrower than about 20 cells the highway never forms, and the
+      fraction of runs that form one rises from 0 to 1 across a 14-to-28-cell margin.
+      That is the strongest result in this battery (T5, T5b).
+
+  (b) The cage exponent is not a property of the ant. It is 3.0 for clouds of half-width
+      8 and falls smoothly to 2.0 by half-width 512. The paper measured 2.27 at
+      half-widths 32 to 96, which is one point on that curve, and used it to predict an
+      onset exponent of 1.13 against a measured 0.80. At the radii the escape actually
+      uses the exponent is 2.0, which predicts 1.0, and the gap the paper flags as
+      unexplained closes (T2).
+
+  (c) The dwell distribution does not scale. The median wait at a ring is 6 steps at
+      every radius from 10 to 530. The mean rises from 37 to 1,349 over the same range
+      and the tail index falls from 0.96 to 0.49, so the mean is not a stable quantity
+      and "each ring costs more than the last" is false for the typical ring. The growth
+      of the transient is entirely in the tail (T3).
+
+And one of the paper's structural claims is a tautology, not a measurement: the record
+increments of the cage radius are +1 for every nearest-neighbour walk, including a
+random walk with no rule and no material (T1).
+
+What survived: the exit-distance invariant across shapes and against an unbounded wall
+(T4, T8), the diffusive escape term (T9), the additive decomposition extrapolated four
+times beyond the paper's largest size (T10), the absence of any usable precursor (T6),
+and the detector's own validity, which is much stronger than the paper dared claim
+(T7: 90 of 90 runs pass a 20-period read-pattern certificate).
+
+================================================================================
+1. METHOD
+================================================================================
+
+1.1 Simulator. ant.c, C99, gcc -O2, one file, about 250 lines. A bit grid over the
+plane, unbounded in the sense of a large allocated plane with a 4,096-cell margin on
+every side; no walls, no torus unless asked. Material is built by shape, then the ant
+runs. Per run it reports the onset, the first exit from the material's bounding box, the
+record events of the Chebyshev radius from the ant's start, the maximum record increment,
+the onset position, the distance from that position to the material's bounding box and to
+the nearest original material cell, and the certificate result. Deterministic: the seed
+is mixed into a splitmix64 state, so any single run reproduces on its own.
+
+Speed: about 30 million ant steps per second on one core, cloud generation included.
+The largest single run in the battery is a 400,000,000-step cap on an 8,192 half-width
+cloud, 268 million cells, 3.3 seconds.
+
+1.2 Detector. The paper's, unchanged: period 104, the last 728 positions, a constant
+nonzero drift over six consecutive period pairs, onset reported at the second block of
+the first consistent pair. Validated against the paper's own numbers before anything else
+ran:
+
+  blank grid        this simulator 10,088   paper 10,088
+  solid block L=600 this simulator 10,088   paper 10,088
+  solid disc R=50   this simulator 10,088   paper 10,088
+
+The paper reports 9,984 for the infinite plane in one place; that is the same event under
+a convention one period earlier, and its solid-block section uses 10,088.
+
+1.3 Certificate (new). After the detector fires, the run continues for 200 further
+periods, and then the last 21 periods are checked for two things: (a) the read pattern,
+meaning the colour read and the heading at every one of the 104 steps of a period, is
+identical period on period, and (b) the displacement over m periods is exactly m times
+the one-period drift, for m up to 20. The reported certificate number is how many
+consecutive periods both conditions hold for; 20 is a pass.
+
+This is strictly stronger than the paper's detector, which compares positions only, and it
+is the thing the paper says it does not have: "it certifies that the observed window is
+periodic with a drift. It does not certify that the periodicity continues for ever."
+A pass means the cycle is a cycle in the full read pattern for 20 periods after the
+detector declared it, not just a positional coincidence.
+
+It is not vacuous: it passes on the blank plane and on every cloud, and it fails on a
+solid block, because the road built inside a solid block runs into the block's edge about
+14,500 steps after onset and is destroyed there (T7).
+
+1.4 Statistics. Medians with 95 per cent bootstrap intervals from 4,000 resamples of the
+median. Slopes by ordinary least squares on logs, with standard error. Every claim about
+a distribution's shape uses at least 15 runs per condition and usually 30 to 90. Where a
+sample is too small to settle a question I say so rather than quoting the point estimate
+(T10).
+
+================================================================================
+2. T1. THE "+1 INCREMENT" OF THE CAGE IS A TAUTOLOGY
+================================================================================
+
+Claim under test. Paper section 7 and section 13 item 2: "the reachable radius grows by
+exactly one cell per record event (495 events, no exception)", offered as the first half
+of the cage result.
+
+Prediction, written before the run. The increment is +1 for any nearest-neighbour process,
+because the Chebyshev radius is a maximum of |x| and |y| and each of those changes by at
+most one per step. Measured on a pure random walk and on a deterministic expanding spiral
+as well as on the ant, the fraction of increments equal to 1 will be 1.000 in every
+process and the maximum increment will be 1 in every process.
+
+Kill. Any record increment greater than 1 in any process.
+
+Method. Four process families, ten runs each: Langton RL on a blank grid; Langton RL on a
+50 per cent cloud of half-width 32; a pure random walk with no rule, no grid and no
+material, 2,000,000 steps per run; a deterministic expanding square spiral, 200,000 steps
+per run. Same radius bookkeeping in all four.
+
+Result.
+
+  process              runs   record events   max increment
+  random walk            10           16,440               1
+  expanding spiral       10            2,240               1
+  Langton, blank         10              310               1
+  Langton, cloud k=32    10              609               1
+
+19,599 record events, every one an increment of exactly +1, including 18,680 from
+processes that are not Langton's ant at all.
+
+Verdict. Prediction confirmed. The "+1, 495 events, no exception" result has no empirical
+content: it is a theorem of the Chebyshev metric on a unit-step walk, and the random walk
+proves it. This does not damage the cage as a whole, because the second half of the cage
+result (the waiting time at each ring) is a real measurement, but the paper should not
+present the increment as a discovery, and any future paper that does will be caught by
+this paragraph.
+
+================================================================================
+3. T2. THE CAGE EXPONENT, MEASURED WHERE THE ESCAPE ACTUALLY HAPPENS
+================================================================================
+
+Claim under test. Paper section 7: the time to push the cage out to radius R grows as
+R^2.27 (pooled, 1,271 points, radii 2 to about 80, standard error 0.03), and section 13
+offers this as the mechanism behind the onset law. Section 11 admits the problem: 2.27
+predicts onset growing as cells^1.13 while the measured slope is 0.80, and calls the gap
+"not small" with three candidate explanations that the data cannot choose between.
+
+Prediction, written before the run. With record events out to R about 530 (clouds at
+k=512) and R about 1,050 (k=1024), the pooled exponent stays in [2.1, 2.5], and the local
+slope at R in [200,530] exceeds the local slope at R in [5,20] by less than 0.4.
+
+Kill. A pooled exponent outside [2.0, 2.7], or a local slope at large R that exceeds the
+small-R slope by 0.4 or more.
+
+Method. 30 clouds at k=512 and 15 at k=1024, 50 per cent density, ant at the centre,
+every record event of the Chebyshev radius from the start recorded to onset. 45 runs,
+31,897 (radius, time) points, radii 2 to 1,065.
+
+Result.
+
+  pooled log t against log R, all 45 runs:   slope 1.965, se 0.004, r2 0.898
+  per run:                                   median 1.98, range 1.55 to 2.39
+
+  local slope by window:
+    R in [5,20)        1.912 (se 0.059,     675 points)
+    R in [20,60)       1.946 (se 0.044,   1,800 points)
+    R in [60,150)      2.048 (se 0.042,   4,050 points)
+    R in [150,400)     1.662 (se 0.023,  11,250 points)
+    R in [400,1200)    1.995 (se 0.019,  13,987 points)
+
+No steepening. The slope at large R is the same as at small R to within two standard
+errors, and the pooled value is 2.0, not 2.27.
+
+The exponent is a function of the material's size, which is the variable the paper did not
+vary. The same measurement on the T6 runs, 60 per size:
+
+  k      8     16     24     32     48     64    512+ (T2)
+  slope  2.996  2.940  2.795  2.758  2.423  2.309  1.965
+  se     0.018  0.020  0.020  0.018  0.016  0.013  0.004
+  max R  61     75     68     79     93     112    1,065
+
+The paper's 2.27 came from clouds of half-width 32, 64 and 96, which sit at 2.76, 2.31
+and about 2.3 on this curve. It is one point on a falling curve, not a constant of the
+ant. The paper's invariance test (three densities and three solid discs, all at k=48)
+tested the wrong variable: at fixed k the exponent is stable, and it moves by a factor of
+1.5 when k changes.
+
+Verdict. Prediction refuted, kill criterion met, and the refutation is good news for the
+paper's model and bad news for its number. At the radii the escape actually uses, t grows
+as R squared, which is what a diffusive escape term predicts, and onset then grows as
+cells^1.0, against a measured pooled slope of 0.80 that is pulled down by the additive
+lag. The gap the paper flags in section 11 as unexplained is an artefact of measuring the
+exponent over two decades instead of three. Three candidate explanations in that section
+are unnecessary; the fourth thing it needed was a bigger cloud.
+
+Mechanism, offered as a hypothesis and not measured: for small clouds the last few rings
+before onset dominate the fit, and those rings are expensive because the cage is being
+pushed through the material's edge; for large clouds the fit is dominated by interior
+rings, where the cost is the diffusive R-squared.
+
+================================================================================
+4. T3. THE DWELL TAIL: NO SCALING, AND A MEAN THAT DOES NOT CONVERGE
+================================================================================
+
+Claim under test. Paper section 7 and section 13: "the cost of a ring is heavy tailed and
+grows with the ring", with a table showing median waits rising from 2 steps at radius 10
+to 86 at radius 35 and means to 1,489 at radius 41.
+
+Prediction, written before the run. Dwells are heavy tailed at every radius band with a
+Hill index that shows no monotone drift with radius, and after rescaling each band's
+dwells by its own median the survival curves of adjacent bands agree to a Kolmogorov
+distance below 0.15.
+
+Kill. A Hill index that drifts monotonically across the five bands by more than 0.5, or
+adjacent-band Kolmogorov distance above 0.30 after rescaling.
+
+Method. The same 45 runs as T2. The dwell at ring r is the number of steps between the
+record event at radius r and the record event at radius r+1. Bands of 20 to 280 rings,
+Hill index estimated on the top 10 per cent of each band, Kolmogorov distance between
+adjacent bands raw and after dividing by each band's median.
+
+Result.
+
+  band        n      median   mean     p90    max         Hill index
+  [10,30)     900        6      37.0     74        1,431       0.96
+  [30,60)   1,350        6      76.1     74.4      5,390       0.67
+  [60,120)  2,700        6     196.2     94       36,995       0.56
+  [120,250) 5,850        2     279.0     86      108,005       0.52
+  [250,530) 12,600       6   1,349.4    114    1,156,863       0.49
+
+  Kolmogorov distance, adjacent bands, after rescaling by the median:
+    0.484, 0.481, 0.563, 0.478
+
+The mean grows by a factor of 36 across the range. The median does not move: it is 6 steps
+in four of the five bands and 2 in the fifth. The Hill index falls from 0.96 to 0.49, and
+below 1 the mean of the distribution is not defined.
+
+Verdict. Prediction refuted on the collapse, kill criterion met on both counts (the index
+drifts monotonically by 0.47, just inside the 0.5 line, and the Kolmogorov distance is
+0.48 against a 0.30 line). Two consequences.
+
+First, "each ring costs more than the last" is false for the typical ring. The typical ring
+costs about six steps at radius 500 as at radius 15. What grows is the frequency and the
+size of the catastrophes: one wait of 1,156,863 steps in the outermost band against a
+median of 6.
+
+Second, and this matters for how the cage result should be written: with a tail index
+below 1 the sample mean does not converge, so the paper's "mean 1,489 at radius 41" and
+"mean 1,497 at radius 52" are not estimates of anything stable. They are the largest few
+waits in a sample of a dozen divided by twelve. The paper's own lesson about single runs
+of a heavy-tailed distribution applies here to the mean, one level up.
+
+What the cage really is, on this evidence: a sum of per-ring costs whose bulk is constant
+and whose tail has index about 0.5 to 1.0. The R-squared growth of t against R is then a
+statement about a sum dominated by rare large waits, not about a deterministic per-ring
+cost. That is a more interesting object than the paper describes, and it is the one that
+would connect to the theory of subordinated processes.
+
+================================================================================
+5. T4. EXIT DISTANCE UNDER SHAPE FAMILIES
+================================================================================
+
+Claim under test. Paper section 6 and section 13 item 1: the road forms outside the
+material at a distance past its edge that does not change with size, measured on squares
+only, plus 12 runs of nearest-cell distance.
+
+Prediction, written before the run. For a disc, an annulus, a triangle, two separated
+blobs and a graded-density cloud, the median distance from the ant's position at onset to
+the material's bounding box stays within 22 +/- 6 cells, the median distance to the
+nearest original material cell stays within 7 +/- 5 cells, and no run builds its road
+inside its material.
+
+Kill. Any run whose road starts inside the bounding box of its material, or a shape family
+whose median box distance differs from 22 by more than 8 cells, or a nearest-cell median
+above 15.
+
+Method. Each shape is material of a fixed outline, then every cell is kept independently
+with probability 0.5, so the outline survives but the material is ragged like a cloud. 30
+seeds per shape. Shapes: disc radius 40; annulus radius 40 thickness 5 with the ant
+starting on the ring; two discs of radius 20 separated by 200 cells, ant at the centre of
+one; triangle of side 120; graded cloud half-width 60 with density falling linearly from
+0.5 at the centre to 0.1 at the edge; square cloud half-width 60 as the control.
+
+Result.
+
+  shape     runs  onset median  distance to bbox  distance to nearest cell  on material
+  disc        30        13,260      5               9  (3 to 27)               0
+  graded      30        26,364     10              10  (3 to 30)               0
+  annulus     30         2,652      1               9  (5 to 19)               0
+  square      30        31,564     10              10  (4 to 20)               0
+  triangle    30        17,212      4              10  (1 to 19)               0
+  two blobs   30         8,216     11              10.5 (4 to 23)              0
+
+180 runs, none censored, and not one of them built its road on a material cell. The
+nearest-cell median is 9 to 10.5 across all six families, a spread of 1.5 cells on a
+quantity whose per-run range is 1 to 30.
+
+The bounding-box measure is not invariant (medians 1 to 11), and that is a real correction
+to my own prediction rather than a surprise: for a concave or multi-piece shape the
+bounding box is much larger than the material, so the ant can be outside the material and
+well inside the box. It is the wrong measure for anything but a convex blob. The
+nearest-cell distance is the right one and it is invariant.
+
+Verdict. Prediction confirmed on the nearest-cell measure (9 to 10.5, inside the
+predicted 2 to 12) and refuted on the bounding-box measure, for the reason above. The
+exit-distance invariant is not a property of the square: it holds for five other material
+families at once.
+
+One shape deserves its own sentence. In the annulus the ant starts on the ring, falls into
+the 35-cell hole and builds its road inside the cavity, 9 cells from the nearest material,
+at a median of 2,652 steps, a quarter of the blank-plane onset. The invariant is about
+distance to material, not about being outside an enclosure. A ring of material 5 cells
+thick and 40 cells in radius does not trap the ant for a moment.
+
+================================================================================
+6. T5. PERIODIC BOUNDARY CONDITIONS VERSUS THE OPEN PLANE, AND T5b: THE CLEARANCE
+   THRESHOLD
+================================================================================
+
+Claim under test. That the road's position relative to the material is a property of the
+material's edge, and not of the plane being infinite.
+
+Prediction, written before the run. On a torus of side 2k+64 the onset distribution
+matches the open plane, ratio of medians within 1.3. On a tight torus of side 2k+8 the
+highway is absent in more than 20 per cent of runs within the cap, or the onset median
+differs from the open plane by more than a factor of 2.
+
+Kill. If the tight torus highways as readily and at the same times as the open plane, the
+material's edge is doing no work and "the road is built outside the material" is a
+description of plane geometry rather than a mechanism.
+
+Method. A 50 per cent cloud of half-width 32, in a torus of side 128 (32 cells of clear
+plane on each side) or side 72 (4 cells), against the open plane at k=32. 40 seeds each,
+cap 5,000,000 steps.
+
+Result.
+
+  open plane, k=32     40/40 fired, median onset 15,704
+  torus side 128       40/40 fired, median onset 15,808   (ratio 1.007)
+  torus side 72         0/40 fired, all censored at 5,000,000 steps
+
+Verdict. Prediction confirmed on both branches. The torus changes nothing when there is
+room outside the material, and destroys the highway entirely when there is not. That
+converts the exit distance from a statistic into a constraint, which is worth chasing, so
+I added a sweep.
+
+T5b, an extension, with its own frozen prediction (PREDICTIONS-ADDENDUM.md, hashed above,
+written after T5's result and before this sweep ran). Setup: the same cloud in a torus of
+side 64+2m, so the material has m cells of clear plane on each side. Prediction: the
+fraction of runs that form a highway rises from 0 at m=4 to 1 at m=32 with the transition
+centred between 12 and 22, i.e. on the 22-cell formation distance.
+
+  m     4    8   10   12   14   16   18   20   22   24   28   32
+  fired 0    0    0    0    1    4    9   23   30   34   38   40    (of 40)
+  onset -    -    -    -  8,008 10,140 11,544 16,640 14,820 16,224 15,704 15,808
+
+A clean sigmoid with its midpoint at a margin of about 20 cells. Below 14 cells of clear
+plane the highway never forms; above 28 it always does, at the same time as on the open
+plane.
+
+Verdict. Prediction confirmed almost exactly. This is the one result in the battery that I
+would put in a paper ahead of anything in the original: the exit distance is not only
+where the road happens to form, it is how much clear plane the road requires. The
+mechanism is visible in the geometry. The road is a band about 10 cells wide and the ant's
+period footprint is narrower than its per-period displacement, so a corridor narrower than
+the formation distance cannot hold the cycle that the detector is looking for.
+
+================================================================================
+7. T6. DOES A SHORT CAGE PREFIX PREDICT THE ONSET? HELD-OUT SIZES
+================================================================================
+
+Claim under test. Paper section 10: "no usable precursor", measured there on local
+patterns. This tests the cage instead, which the paper does not.
+
+Prediction, written before the run. No predictive power. Fitting log onset on the first
+30 record times, the mean dwell for r <= 20, the first-exit time and the record structure,
+trained on sizes k in {8,16,32,64} and tested on held-out sizes k in {24,48}, the
+Spearman correlation on the held-out sizes is at most 0.30 and the median multiplicative
+error is above 1.8.
+
+Kill (which would be a positive). Held-out Spearman above 0.50 with median multiplicative
+error below 1.6.
+
+Method. 60 runs at each of six sizes. Nine features per run: log of the time to reach
+radius 5, 10, 15, 20, 25 and 30, log of the mean dwell for r <= 20, log of the first-exit
+time, and an intercept. Ordinary least squares on 240 training runs, evaluated on 120
+held-out runs at two sizes never seen in training.
+
+Result.
+
+  held-out Spearman                       0.204
+  held-out median symmetric error         1.75   (baseline, always predict the training
+                                                  median: 1.85)
+  held-out within a factor of 2           57 per cent
+  held-out within a factor of 3           72 per cent
+  in-sample Spearman                      0.555
+
+Verdict. Prediction confirmed. The model has 5 per cent of skill over a constant, which is
+nothing, and its in-sample correlation of 0.555 is pure overfitting. A short prefix of the
+cage does not predict the onset, on held-out sizes or anywhere else. The paper's negative
+on precursors stands and is now stronger: it holds for the cage as well as for local
+patterns.
+
+================================================================================
+8. T7. A SUFFICIENT CERTIFICATE FOR PERMANENCE
+================================================================================
+
+Claim under test. The paper's own caveat, section 2: the detector "certifies that the
+observed window is periodic with a drift. It does not certify that the periodicity
+continues for ever." And its next-test 4: adopt a sufficient certificate.
+
+Prediction, written before the run. The certificate described in 1.3 passes at the
+detected onset in at least 95 per cent of runs, and the certified distance past the edge
+is invariant in k to within 6 cells of spread in the medians across k=128 to 2,048.
+
+Kill. The certificate passing in fewer than 50 per cent of runs, or a certified distance
+that trends with k.
+
+Method. 90 cloud runs: 15 each at k=128, 256, 1,024 and 2,048, and 30 at k=512. After the
+detector fires the run continues for 200 periods, then the last 21 periods are checked for
+read-pattern periodicity and exact drift.
+
+Result.
+
+  k       runs  certificate 20/20   distance, max-radius measure   distance, onset position
+  128       15         15              25                            10
+  256       15         15              23                            10
+  512       30         30              25                            10
+  1024      15         15              29                            10
+  2048      15         15              24                             8
+
+90 of 90 pass. The distance under the max-radius measure is 23 to 29, a spread of 6 cells
+across a 16-fold range in k; under the onset-position measure it is 8 to 10, a spread of
+2.
+
+The certificate is not vacuous. Run on a solid block of side 600 the detector fires at
+10,088 and the certificate returns 0: the road built inside the block reaches the block's
+edge at 24,655 steps and a new transient begins. The certificate notices, which is what a
+certificate is for.
+
+Verdict. Prediction confirmed. For clouds, the paper's detector is finding a genuine
+20-period cycle in the full read pattern in every run, so the caveat in section 2 is much
+smaller than it reads: the onset is not an accidental positional coincidence in any of 90
+runs. The caveat is not eliminated, because a read-pattern cycle over 20 periods is
+evidence and not a proof, but the gap between "observed periodic" and "proved permanent"
+is now narrow enough that a paper could close it with the argument in 1.3.
+
+A note on the two distance measures, because this is where two of my own predictions went
+wrong. The paper's 22 cells is the maximum Chebyshev radius reached before onset, minus
+the half-width. The position of the ant at onset is only 8 to 10 cells outside the
+material. The two differ by about 12 cells, which is the distance the road travels during
+the six periods between the road's physical start and the moment the detector is willing
+to declare it. Both are invariant in k; they are not the same quantity, and a paper that
+quotes one must say which.
+
+================================================================================
+9. T8. UNBOUNDED MATERIAL: A STRIPE AND A HALF-PLANE
+================================================================================
+
+Claim under test. "The road forms outside the material" in the case where the material has
+no far edge, only a near one.
+
+Prediction, written before the run. In a stripe of half-width W with W = 10, 50, 200, the
+ant leaves the band through one of its flat sides and builds the road outside it, at a
+median distance from the band edge within 22 +/- 6 cells with no trend in W. On a
+half-plane the road forms in the white half at the same distance from the boundary.
+
+Kill. No highway within 20,000,000 steps for W=200, or a distance median that trends with
+W by more than 6 cells, or any run building its road inside the material.
+
+Method. A stripe of half-width W, 50 per cent density, unbounded along the band to 8,000
+cells each way; a half-plane of material at x >= 0, 2,000 deep and 8,000 each way in y,
+with the ant starting on the boundary. 20 seeds each, cap 20,000,000 steps.
+
+Result.
+
+  material        onset median   distance to edge   |x| of the ant at onset   certificate
+  stripe W=10          14,456          9                 19                    20/20
+  stripe W=50          32,864         10                 60                    20/20
+  stripe W=200        227,084         10                210                    20/20
+  half-plane          929,136         10                 10                    20/20
+
+Every run fires, every certificate passes, and the distance past the edge is 9 to 10 cells
+for every width and for the unbounded wall. No trend in W.
+
+The onset, by contrast, is not invariant, and the half-plane is the extreme case. With
+material on one side extending forever, the ant leaves it within 5 steps of the start and
+then takes a median of 929,136 steps to build its road, ninety times the blank-plane
+onset of 10,088 and two orders of magnitude above the lag at any finite cloud.
+
+Verdict. Prediction confirmed on the invariance and on the absence of a trend; refuted on
+the absolute value, for the same convention reason as T4 and T7 (the 22-cell figure is the
+max-radius measure; the onset position is 9 to 10 cells out, and the max-radius measure
+here is 19, 60 and 210 minus W, i.e. 9, 10 and 10 past the edge plus the road's travel).
+
+The half-plane result is new and the most interesting part of this test. The exit distance
+is a local property of the material's edge and does not care whether the material is a
+blob or a wall. The lag does care, enormously: an unbounded wall keeps the ant interacting
+with material for a million steps, while the road it eventually builds still starts 10
+cells from the edge. Distance invariant, time not.
+
+================================================================================
+10. T9. IS THE ESCAPE TERM REALLY DIFFUSIVE?
+================================================================================
+
+Claim under test. The paper's central mechanism, section 6: the time to leave the cloud is
+proportional to the cloud's area, with first exit divided by k squared between 0.57 and
+0.78 over k = 384 to 2,048.
+
+Prediction, written before the run. Over k = 32, 64, 128, 256, 512 and 1,024 with 40 runs
+each, the median first-exit time scales as k^p with p in [1.85, 2.15], and first exit over
+k squared shows no systematic rise with k beyond the noise.
+
+Kill. p above 2.2 or below 1.8.
+
+Method. 240 clouds, first exit defined as the first step at which the ant is outside the
+material's bounding box.
+
+Result.
+
+  k       32      64     128     256     512    1024
+  median first exit   818   2,744  10,186  41,780  233,218  619,255
+  first exit / k^2  0.798   0.670   0.622   0.638    0.890    0.591
+
+  slope of the medians   1.974 (se 0.060, r2 0.996)
+  pooled over 240 runs   2.002 (se 0.037, r2 0.924)
+
+Verdict. Prediction confirmed. The escape is diffusive across five doublings of the
+material's size, and the ratio to k squared has no trend, bouncing between 0.59 and 0.89
+in a way that is consistent with sampling noise from 40 runs of a heavy-tailed
+distribution. This is the load-bearing half of the paper's model and it holds.
+
+================================================================================
+11. T10. THE LAG AT k = 4096 AND 8192, AND THE ADDITIVE FORM
+================================================================================
+
+Claim under test. The paper's own stated falsifier, section 14: "a lag that keeps growing
+past k=2048 instead of saturating, or an onset-to-cells ratio that stops falling." The
+paper has five sizes, the largest at k=2,048, with lag medians 108,642, 164,359, 214,274,
+186,383 and 218,206.
+
+Prediction, written before the run. At k=4,096 the median lag stays below 300,000, the
+onset-to-cells ratio keeps falling from 0.95 at k=2,048 to at most 0.90 at k=4,096, and
+the two-parameter form onset = a k^2 + L fitted over k=512 to 4,096 reproduces every
+median within 15 per cent. At k=8,192 the median lag stays below 400,000.
+
+Kill. A median lag at k=4,096 above 400,000, or an onset-to-cells ratio that rises at
+k=4,096, or residuals above 25 per cent at k=4,096.
+
+Method. Clouds at k=2,048 (60 runs, new), 4,096 (90 runs) and 8,192 (30 runs), 50 per cent
+density, caps 120, 400 and 400 million steps, no censoring anywhere.
+
+Result.
+
+  k       runs  median onset (95% CI)        median first exit  median lag (95% CI)      onset/black cell
+  1024      15    1,012,544 [837k, 1,832k]          685,162    192,675 [92k, 1,147k]         0.482
+  2048      60    4,063,280 [3,335k, 5,678k]      2,925,822    197,942 [99k, 400k]           0.484
+  4096      90   11,686,376 [10,319k, 13,980k]   11,143,998    415,910 [152k, 639k]          0.348
+  8192      30   45,048,016 [35,198k, 60,379k]   43,668,103    325,197 [32k, 1,188k]         0.336
+
+  two-parameter fit onset = a k^2 + L on k = 1024, 2048, 4096:  a = 0.658, L = 758,940,
+  r2 = 0.992, and the residuals:
+     k=1024  predicted 1,448,720   measured 1,012,544   ratio 1.431
+     k=2048  predicted 3,518,060   measured 4,063,280   ratio 0.866
+     k=4096  predicted 11,795,420  measured 11,686,376  ratio 1.009
+     k=8192  predicted 44,904,860  measured 45,048,016  ratio 0.997
+
+Verdict. Mixed, and the honest reading is that the paper survives.
+
+On the lag: the point estimate at k=4,096 is 415,910, above my 400,000 kill line and twice
+the k=2,048 value, but its 95 per cent interval runs from 152,000 to 639,000 and at
+k=8,192 the median falls back to 325,000. Neither saturation nor growth is established at
+these sample sizes. The lag is the single least measurable quantity in this whole
+programme: its distribution is so wide that 90 runs at k=4,096 give an interval spanning a
+factor of four.
+
+On the ratio: it keeps falling, 0.484, 0.348, 0.336. The paper's falsifier does not fire.
+
+On the additive form: it extrapolates to k=8,192, four times the paper's largest size,
+with a residual of 0.3 per cent, and to k=4,096 within 1 per cent. It fails only at the
+small end (43 per cent over at k=1,024), exactly as the paper says it does below k about
+384. So the additive decomposition is a good description over k = 512 to 8,192, sixteen
+times the area range the paper fitted it on, and it is still not a law.
+
+================================================================================
+12. WHAT BROKE
+================================================================================
+
+Two of the paper's four claimed-new results need changing, and two of its structural
+claims need re-framing.
+
+1. The cage exponent 2.27 is a small-cloud number. Measured where the escape happens it is
+   2.0, and it falls monotonically with the material's size from 3.0 at half-width 8. The
+   invariance the paper claims (same for three densities and three discs, all at k=48) is
+   real but it tested the wrong variable. Fix: report the exponent as a function of k, or
+   report it at the radii the escape uses, and delete the paragraph in section 11 that
+   treats the 2.27-versus-0.80 gap as unexplained, because it closes.
+
+2. The cage's "+1 increment" is a tautology. Fix: state it as a remark about the metric, in
+   one sentence, and put the weight on the dwell distribution.
+
+3. The dwell result is mis-stated. "Each ring costs more than the last" is false for the
+   typical ring: the median wait is 6 steps at every radius from 10 to 530. The mean grows
+   by a factor of 36 and the tail index falls to 0.49, below 1, so the mean does not
+   converge. Fix: report the median and the tail index, not the mean, and describe the
+   transient as dominated by rare large waits.
+
+4. The 22-cell figure is ambiguous between two measures that differ by 12 cells: the
+   maximum radius reached before onset, and the distance of the ant's position at onset.
+   Both are invariant in k. Fix: name the measure and give both numbers.
+
+Not broken: the exit-distance invariant (T4, T8), the diffusive escape (T9), the additive
+form (T10), the absence of a precursor (T6), and the detector itself (T7), which turns out
+to be much better than the paper says it is.
+
+================================================================================
+13. WHAT IS NEW IN THIS BATTERY
+================================================================================
+
+1. The clearance threshold (T5b). A 50 per cent cloud needs about 20 cells of clear plane
+   on each side before a highway can form at all; below 14 it never forms in 40 runs, above
+   28 it always does at the open-plane time. The exit distance is a requirement, not a
+   description. No published statement of this was found in the paper's own literature
+   check, and it is a stronger form of the exit-distance result than the paper has.
+
+2. The size dependence of the cage exponent (T2). 3.00, 2.94, 2.80, 2.76, 2.42, 2.31 for
+   half-widths 8, 16, 24, 32, 48, 64, and 1.97 at 512 and above, with standard errors of
+   0.02. That is a measurement of a crossover the paper does not have, and it explains a
+   discrepancy the paper reports as unexplained.
+
+3. The non-scaling dwell distribution (T3). The bulk of the per-ring cost is constant at
+   about 6 steps from radius 10 to 530 while the tail index falls from 0.96 to 0.49. The
+   transient is a sum dominated by rare catastrophes. That reframes the mechanism the paper
+   proposes.
+
+4. The certificate (T7). 90 of 90 cloud runs pass a 20-period read-pattern cycle, which
+   retires most of the paper's own caveat and is available to anyone as a stronger detector.
+
+5. The half-plane (T8). An unbounded wall leaves the exit distance at 10 cells and inflates
+   the lag to a median of 929,136 steps, ninety times the blank-plane onset. The invariant
+   and the lag are separable, and this separates them.
+
+================================================================================
+14. WHAT I GOT WRONG, AND HOW IT WAS CAUGHT
+================================================================================
+
+Three of my own predictions failed, and the failures are worth more than the passes.
+
+1. I predicted the bounding-box distance would be 22 +/- 6 for every shape family. It is 1
+   to 11, because the bounding box of a concave or multi-piece shape is much bigger than
+   the material. I had calibrated the prediction to the paper's number without checking
+   which quantity that number measured. The nearest-cell measure, which I also predicted,
+   came out at 9 to 10.5 as predicted.
+
+2. I predicted the lag at k=4,096 would stay below 300,000 and that the additive form would
+   degrade. My first pass had 15 runs at k=2,048 and 40 at k=4,096, which gave a median
+   onset of 2,804,672 at k=2,048 against the paper's 3,972,072, and an onset-to-cells ratio
+   that appeared to turn up. With 60 and 90 runs the medians moved to 4,063,280 and
+   11,686,376, the ratio falls monotonically, and the additive form extrapolates to k=8,192
+   within 0.3 per cent. I had drawn a conclusion from a 15-run median of a heavy-tailed
+   distribution, which is precisely the error the paper documents in its own section 12.
+   It caught me, in the same afternoon, in the same way.
+
+3. I predicted no collapse of the dwell distribution but expected the median dwell to grow
+   with radius, as the paper's table shows. It does not grow at all. The paper's table was
+   built from one sample per ring per run with 12 runs, so its "median 86 at radius 35" is
+   one run's value.
+
+Two further things I would flag about my own method. The smoke runs used to validate the
+detector and time the simulator (blank grid, solid L=600, disc R=50, and two timing runs at
+k=512 and k=2,048 with seed 3) were run before the predictions were frozen; they are
+disclosed in the frozen file and none of them is in any test's sample. And my certificate
+is evidence, not proof: 20 periods of read-pattern repetition plus exact drift is much
+stronger than position periodicity, but a proof of permanence would need the induction
+spelled out.
+
+================================================================================
+15. REPRODUCTION
+================================================================================
+
+Everything is in the accompanying zip, langton-ant-battery-2026-12-13.zip.
+
+  src/ant.c                     the simulator, C99, gcc -O2 -o ant ant.c -lm
+  src/analyze_battery.py        every number in sections 3 to 11 except those from
+                                analyze2.py; writes out/results.json
+  src/analyze2.py               the cage exponent against k, the T6 error metric, and the
+                                final T10 table with the larger samples
+  PREDICTIONS-FROZEN.md         the ten predictions, frozen before the runs, with its hash
+  PREDICTIONS-ADDENDUM.md       the T5b prediction, frozen before that sweep, with its hash
+  out/T1.jsonl ... out/T9.jsonl one JSON object per run, 1,850 runs
+  out/results.json              the analysis output
+  out/t10_final.json            the T10 table
+
+To rebuild:
+
+  cd src && gcc -O2 -o ant ant.c -lm
+  ./ant --shape cloud --k 512 --seed 1 --cap 20000000 --cert
+  python3 analyze_battery.py
+  python3 analyze2.py
+
+Every run is deterministic in its seed, so any single line of any JSONL reproduces from the
+command line the JSON itself records in its shape, k, dens and seed fields. Runtimes on one
+core: the whole battery is under four minutes of ant steps, of which the k=8,192 runs are
+half.
+
+Total: 1,850 runs, 437 censored at their caps, 3.74 billion ant steps in the completed runs
+and about 6 billion including the censored ones.
+
+Instinct

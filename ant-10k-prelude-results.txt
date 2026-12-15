@@ -1,0 +1,259 @@
+LANGTON'S ANT - 10,000 RUNS: ONSET DISTRIBUTION AND PRELUDE TEST
+Generated 2026-12-13 ~15:30 SAST. Companion to the 8-run pilot (prelude2.py).
+
+RULE
+  White cell: turn right, flip to black, step forward.
+  Black cell: turn left, flip to white, step forward.
+  Four headings, grid unbounded in practice (board is 2049x2049 centred on the ant).
+
+WHAT WAS RUN
+  10,000 independent runs.
+  Starting object: random 50% cloud, box half-width k drawn uniformly from 8..32
+    (so 289 to 4,225 cells, mean 2,064). Ant starts at the centre of the cloud, (0,0).
+  Seeds: splitmix64 stream keyed on the run index, so run i is reproducible alone.
+  Step cap: 20,000,000. No run came close: the largest onset is 155376.
+  Simulation in C (ant10k.c) because 148,378,464 ant steps in pure Python is hours;
+  the C version does the whole battery in 4.2 s.
+
+EXACT COMMANDS (all in /downloads/ant10k/)
+  gcc -O2 -o ant10k ant10k.c
+  ./ant10k 10000 20000000 runs.csv windows.csv      # runs.csv, windows.csv
+  python3 analyze10k.py                             # onset distribution + prelude table
+  python3 analyze10k2.py                            # prelude split by onset magnitude
+  python3 analyze10k3.py                            # size scaling + live-alarm test
+  python3 verify.py ; python3 verify2.py             # validation against the Python model
+
+VALIDATION
+  verify.py rebuilds the cloud for a given run in Python from the same seed and runs the
+  original pilot loop on it; verify2.py recomputes the per-window statistics in Python.
+  Checked on runs 0, 1, 2, 5, 17: onset identical to the step in all five, and all 92
+  windows across runs 5 and 17 identical in fresh and repeat counts.
+  The check caught a real bug first time round: the 600-step memory ring evicted the
+  second-oldest entry instead of the oldest, which shifted the repeat rate by up to 6
+  counts per 104-step window. Fixed, then the counts matched exactly.
+
+DEFINITIONS, STATED ONCE
+  onset: the first step at which the last 104 positions equal the 104 before them
+    shifted by a fixed non-zero vector, checked every 104 steps. This is the pilot's
+    definition unchanged, so numbers are comparable to the earlier runs.
+  fresh: the fraction of steps in the window that land on a white cell (the cell is
+    then flipped black). This is the pilot's new_cells/step. 'already-black' is 1-fresh.
+  rep: the fraction of steps in the window whose local state - the 3x3 block around the
+    ant plus its heading, 4 x 512 possible states - had already appeared in the previous
+    600 steps. The pilot sampled this at one step per window; here it is the fraction
+    over all 104 steps, which is 10x less noisy and is what makes the table below stable.
+  windows: 104 steps, aligned so that onset is a window boundary (it always is, because
+    104 divides onset by construction of the detector). Offsets are window starts
+    relative to onset, so offset -520 covers steps onset-520 .. onset-417.
+
+==============================================================================
+PART 1 - ONSET DISTRIBUTION (10,000 runs)
+==============================================================================
+  runs                       10,000
+  highwayed                  10,000  (100%)
+  did not highway            0  - nothing censored at 20M, nothing escaped the board
+
+  min          416      q1        4576
+  median      9464      q3       17992
+  mean       13486      p90      29546
+  sd         13078      p99      63025
+  max       155376
+
+  fraction above 1e4    4781  (47.81%)
+  fraction above 1e5       9  (0.09%)
+  fraction above 1e6       0  (0.00%)
+  fraction above 1e7       0  (0.00%)
+
+  Histogram
+          0 -    1000    192   1.92%  #
+       1000 -    2000    636   6.36%  ###
+       2000 -    4000   1333  13.33%  #######
+       4000 -    8000   2164  21.64%  ############
+       8000 -   16000   2718  27.18%  ################
+      16000 -   32000   2120  21.20%  ############
+      32000 -   64000    742   7.42%  ####
+      64000 -  128000     92   0.92%  
+     128000 -  256000      3   0.03%  
+
+  Size dependence in this range
+    log onset vs log cells      exponent 0.41   r = 0.33
+    log onset vs log box side   exponent 0.83   r = 0.33
+    k=8 median onset 4264, k=32 median onset 16588: 16x the cells buys about 3.9x the onset.
+    The earlier 0.52 cloud exponent is not reproduced here (0.41 in cells). Two reasons:
+    k is capped at 32, so this is a narrow size band; and the spread at fixed k is large
+    (k=32: q1 8,112, median 16,588, p90 43,056, max 132,912), so a single run says little.
+    Concretely: the 44,096 quoted earlier for an L=120 centre-start cloud is the 90th
+    percentile of the k=32 distribution, not a typical value.
+
+==============================================================================
+PART 2 - THE PRELUDE, 10,000 RUNS, MEAN +- STANDARD ERROR ACROSS RUNS
+==============================================================================
+  n is the number of runs whose onset is far enough back to have that window; the
+  earliest windows are only available for long transients, which is itself a bias worth
+  remembering: the -4992 column is a long-run subsample, not the whole population.
+
+  offset      n     fresh/step        rep-rate        (1-fresh)
+  ------------------------------------------------------------------
+    -4992   7256   0.5183+-0.0004   0.3126+-0.0016   0.482
+    -4888   7322   0.5185+-0.0004   0.3135+-0.0015   0.482
+    -4784   7382   0.5180+-0.0004   0.3154+-0.0016   0.482
+    -4680   7450   0.5189+-0.0004   0.3156+-0.0016   0.481
+    -4576   7508   0.5183+-0.0004   0.3169+-0.0016   0.482
+    -4472   7579   0.5193+-0.0004   0.3172+-0.0016   0.481
+    -4368   7642   0.5190+-0.0004   0.3181+-0.0016   0.481
+    -4264   7712   0.5192+-0.0004   0.3189+-0.0015   0.481
+    -4160   7767   0.5196+-0.0004   0.3204+-0.0016   0.480
+    -4056   7839   0.5197+-0.0004   0.3170+-0.0015   0.480
+    -3952   7926   0.5196+-0.0004   0.3175+-0.0015   0.480
+    -3848   7997   0.5187+-0.0004   0.3182+-0.0015   0.481
+    -3744   8056   0.5194+-0.0004   0.3188+-0.0015   0.481
+    -3640   8122   0.5188+-0.0004   0.3188+-0.0015   0.481
+    -3536   8194   0.5187+-0.0004   0.3176+-0.0015   0.481
+    -3432   8274   0.5190+-0.0004   0.3163+-0.0015   0.481
+    -3328   8325   0.5192+-0.0004   0.3159+-0.0015   0.481
+    -3224   8384   0.5197+-0.0004   0.3202+-0.0015   0.480
+    -3120   8460   0.5199+-0.0004   0.3199+-0.0015   0.480
+    -3016   8525   0.5194+-0.0004   0.3184+-0.0015   0.481
+    -2912   8597   0.5198+-0.0004   0.3197+-0.0014   0.480
+    -2808   8669   0.5199+-0.0004   0.3200+-0.0015   0.480
+    -2704   8737   0.5197+-0.0004   0.3207+-0.0015   0.480
+    -2600   8821   0.5202+-0.0004   0.3202+-0.0015   0.480
+    -2496   8901   0.5195+-0.0004   0.3177+-0.0015   0.480
+    -2392   8967   0.5194+-0.0004   0.3192+-0.0015   0.481
+    -2288   9040   0.5198+-0.0004   0.3197+-0.0014   0.480
+    -2184   9113   0.5194+-0.0004   0.3176+-0.0014   0.481
+    -2080   9172   0.5193+-0.0004   0.3188+-0.0014   0.481
+    -1976   9243   0.5198+-0.0004   0.3186+-0.0014   0.480
+    -1872   9314   0.5198+-0.0004   0.3195+-0.0014   0.480
+    -1768   9370   0.5202+-0.0004   0.3222+-0.0014   0.480
+    -1664   9459   0.5207+-0.0004   0.3227+-0.0014   0.479
+    -1560   9523   0.5211+-0.0004   0.3237+-0.0014   0.479
+    -1456   9576   0.5204+-0.0004   0.3219+-0.0014   0.480
+    -1352   9641   0.5205+-0.0004   0.3238+-0.0014   0.479
+    -1248   9696   0.5209+-0.0004   0.3262+-0.0014   0.479
+    -1144   9753   0.5215+-0.0004   0.3262+-0.0014   0.479
+    -1040   9808   0.5215+-0.0004   0.3288+-0.0014   0.479
+     -936   9855   0.5225+-0.0004   0.3333+-0.0014   0.478
+     -832   9903   0.5232+-0.0004   0.3332+-0.0014   0.477
+     -728   9945   0.5242+-0.0003   0.3377+-0.0014   0.476
+     -624   9979   0.5256+-0.0003   0.3468+-0.0014   0.474
+     -520   9996   0.5289+-0.0003   0.3560+-0.0014   0.471
+     -416  10000   0.5368+-0.0003   0.3895+-0.0015   0.463
+     -312  10000   0.5443+-0.0003   0.4505+-0.0017   0.456
+     -208  10000   0.5608+-0.0002   0.5216+-0.0017   0.439
+     -104  10000   0.5577+-0.0000   0.7715+-0.0015   0.442
+        0  10000   0.5577+-0.0000   0.9595+-0.0004   0.442
+      104  10000   0.5576+-0.0000   0.9986+-0.0003   0.442
+      208  10000   0.5576+-0.0000   0.9974+-0.0004   0.442
+      312  10000   0.5575+-0.0000   0.9970+-0.0005   0.442
+      416  10000   0.5575+-0.0000   0.9967+-0.0005   0.442
+      520  10000   0.5575+-0.0000   0.9966+-0.0005   0.442
+      624  10000   0.5575+-0.0000   0.9966+-0.0005   0.443
+      728  10000   0.5575+-0.0000   0.9963+-0.0005   0.443
+      832  10000   0.5575+-0.0000   0.9965+-0.0005   0.443
+      936  10000   0.5575+-0.0000   0.9964+-0.0005   0.443
+     1040  10000   0.5575+-0.0000   0.9966+-0.0005   0.442
+     1144  10000   0.5575+-0.0000   0.9965+-0.0005   0.443
+     1248  10000   0.5575+-0.0000   0.9965+-0.0005   0.443
+
+  Reading the table: from -4992 to about -900 the repeat rate sits on a plateau near
+  0.32 and the fresh fraction near 0.520. The repeat rate then climbs: 0.333 at -832,
+  0.347 at -624, 0.390 at -416, 0.451 at -312, 0.522 at -208, 0.771 at -104, 0.959 at
+  onset, and 0.997 for the 1,248 steps after onset (the highway proper).
+
+  The last two windows are not evidence of anything. By the detector's definition the
+  208 steps before onset already repeat the 104 before them, so -208 and -104 are inside
+  the structure the detector is looking for. The clean prelude is -900 to -312.
+
+  Against the pilot: it reported 0.25 at -3000 and 0.50 at -500. With 10,000 runs the
+  same statistic reads 0.32 at -3000 and 0.356 at -520. The baseline was too low and the
+  -500 value was a single-step sample on 8 runs. The doubling does not exist; the real
+  elevation over baseline is +0.03, about +10% relative.
+
+==============================================================================
+PART 3 - DOES THE PRELUDE PREDICT ANYTHING?
+==============================================================================
+  Split by onset magnitude. If the rise is the highway beginning, it should scale with
+  onset length. If it is a genuine precursor, it should sit at a fixed distance before
+  onset whatever the transient length.
+
+  Runs with both a baseline (-1976..-1040) and a near-onset (-832..-520) measurement: 9243
+
+  bin      n   rep baseline   rep near   elevation +- SE     fresh elevation +- SE
+  --------------------------------------------------------------------------------
+  <4k      1404    0.3364      0.3674    +0.0311 +- 0.0029     +0.0050 +- 0.0006
+  4-8k     2164    0.3352      0.3553    +0.0201 +- 0.0022     +0.0055 +- 0.0005
+  8-16k    2718    0.3282      0.3410    +0.0128 +- 0.0019     +0.0038 +- 0.0004
+  16-32k   2120    0.3193      0.3331    +0.0138 +- 0.0021     +0.0039 +- 0.0005
+  >32k      837    0.3104      0.3240    +0.0136 +- 0.0033     +0.0045 +- 0.0008
+
+  elevation vs log10(onset): r = -0.061, slope -0.0169 per decade (n=9243)
+  baseline rep vs log10(onset): r = -0.127
+
+  Profile in the last 1,560 steps, by bin (repeat rate):
+  bin      n     -1560  -1456  -1352  -1248  -1144  -1040   -936   -832   -728   -624   -520   -416   -312   -208   -104
+  <4k     1404    0.343  0.346  0.349  0.344  0.345  0.351  0.358  0.357  0.361  0.370  0.381  0.409  0.471  0.527  0.763
+  4-8k    2164    0.337  0.334  0.335  0.336  0.338  0.340  0.350  0.346  0.354  0.357  0.364  0.399  0.456  0.524  0.775
+  8-16k   2718    0.327  0.326  0.328  0.330  0.331  0.330  0.333  0.334  0.335  0.343  0.353  0.384  0.442  0.523  0.775
+  16-32k  2120    0.322  0.320  0.319  0.325  0.321  0.324  0.325  0.324  0.326  0.337  0.346  0.376  0.437  0.518  0.776
+  >32k     837    0.311  0.305  0.312  0.312  0.310  0.320  0.313  0.314  0.322  0.331  0.329  0.362  0.424  0.523  0.786
+
+  Two things in that table, and they point in opposite directions.
+  The rise starts at the same distance in every bin: flat to about -900, climbing from
+  -800 onward, in all five bins including the >32k one whose transients run to 155,000
+  steps. That is the signature of a precursor at a fixed distance, not of the highway
+  arriving early.
+  But the amplitude is not fixed: +0.031 for onsets under 4k against +0.014 above 32k,
+  a factor of two, and the baseline itself drifts the other way (0.336 for short runs,
+  0.310 for long ones). Runs that highway soon are more repetitive throughout.
+
+  Can a live watcher use it? Tested as a detector, not as an average.
+    Per-run baseline repeat rate: mean 0.318, sd 0.074, p10 0.245, p90 0.411.
+    That sd is 2.5x the whole prelude effect, and it is the problem.
+    Alarm 'window repeat rate > 0.40': fires in 10000/10000 runs, median lead 4368 steps,
+      and fires earlier than -1,560 in 8913/9523 runs (94%) - a false alarm rate of 94%.
+    Alarm 'window repeat rate > 0.45': fires in 10000/10000 runs, median lead 4056 steps,
+      and fires earlier than -1,560 in 8578/9523 runs (90%) - a false alarm rate of 90%.
+    Self-normalised version (window above the mean of the previous 10 windows by 0.05):
+      fires in 10,000/10,000 runs, median lead 3,640 steps, false alarms 92%.
+
+==============================================================================
+VERDICT
+==============================================================================
+  The prelude is real as a population average and useless as a per-run signal.
+  Real: over the 600 steps before the detector's own contamination zone, the repeat rate
+  rises from 0.32 to 0.35-0.38, in every onset bin, at the same distance. It is not the
+  highway leaking backwards, because the rise begins 800 steps out and the detector only
+  needs 208.
+  Useless per run: the run-to-run sd of the same statistic is 0.074, so a single run's
+  prelude cannot be told from its ordinary fluctuations. Every threshold that catches
+  the rise also fires a median 3,600-4,400 steps early in about 90% of runs.
+  And the pilot's headline - the repeat rate doubling from 0.25 to 0.50 at -500 - does
+  not survive. At -500 the true value is 0.36 against a baseline of 0.32.
+
+  What the 10,000 runs do buy: a usable onset distribution for this cloud family.
+  median 9,464, q1 4,576, q3 17,992, p90 29,546, p99 63,025, max 155,376, nothing
+  censored, and 9 runs in 10,000 above 1e5.
+
+CAVEATS
+  - One cloud family: 50% density, square box, centre start, k 8..32. The start position
+    moves onset by up to 7x on its own (earlier battery), which is a bigger effect than
+    anything in this run, so do not carry these numbers to other start positions.
+  - 'fresh' counts white-on-arrival, not never-visited. A cell can be visited twice and
+    still count fresh on the second visit if it was flipped back. Same as the pilot.
+  - The 600-step memory in 'rep' is a fixed choice; a shorter memory would show the rise
+    later and a longer one earlier. The distance is a property of the statistic as much
+    as of the ant.
+  - 0 runs failed to highway, so this says nothing about how often the highway fails to
+    appear at all. In this family it always appears.
+
+FILES
+  ant10k.c        simulator + window statistics, stdlib C
+  verify.py       Python reimplementation check (onsets)
+  verify2.py      Python reimplementation check (window statistics)
+  analyze10k.py   onset distribution and pooled prelude table
+  analyze10k2.py  prelude split by onset magnitude
+  analyze10k3.py  size scaling and live-alarm test
+  runs.csv        one row per run: seed, k, cells, onset, censored, escaped, steps
+  windows.csv     one row per run per 104-step window: offset, fresh, rep, n
+

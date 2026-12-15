@@ -1,0 +1,547 @@
+LANGTON'S ANT: THE HIGHWAY PROGRAMME, RUN
+Results of executing the experiment list in langton-ant-highway-conjecture-attack-programme.txt.
+13 December 2026. Standard-library Python 3.10, single core, no numpy.
+
+Every number below was measured today. Where a result contradicts the programme document,
+the document's claim is quoted and the measured number given.
+
+------------------------------------------------------------------------------------------
+0. HEADLINE
+
+The bounded-active-core lemma, measured correctly, is FALSE in the only form that would do
+work, and it fails in two independent ways.
+
+  - It is not bounded by any constant. Over onsets from 229 to 277,566, 180 configurations
+    with k from 4 to 128, the depth grows as A ~ onset^0.541, standard error 0.014,
+    R^2 = 0.897. A separate 40-configuration run of the same definition gave onset^0.525,
+    standard error 0.023, R^2 = 0.933. Call it onset^0.53.
+
+  - It is not a function of onset at all. At matched onset near 20,000, configurations with
+    k <= 8 give A median 68 and configurations with k >= 64 give A median 148.
+
+The second fact explains the first. For a large initial configuration A is capped by that
+configuration's own extent along the drift axis: at k = 128 the median ratio of A to the
+initial extent is 0.64, and A is at or below the extent in 55 of 60 configurations with
+k >= 64. A tracks onset in that regime only because larger starting blobs produce longer
+transients. For a small initial configuration the cap is far away and the transient sets the
+depth instead: within k <= 7, A ~ onset^0.44 over 400 configurations.
+
+Two things are true at once about the fixed-lookahead version, and the distinction is the
+useful part:
+  - At a fixed lookahead the dependency window is small and does not grow with the
+    lookahead: 7 cells median, 48 worst, flat from K = 2,000 to K = 50,000 steps.
+  - Over the unbounded future it grows without bound, at rate onset^0.53, and it depends
+    on the size of the initial configuration as well.
+
+So "bounded active core" holds for every finite lookahead and fails for the actual future.
+The programme's D3 needs the second, not the first.
+
+Everything else in the programme either passes (D5, the entry certificate, the drift
+classification) or fails cleanly (E5 rounds, E6 search, E2 tail extrapolation).
+
+------------------------------------------------------------------------------------------
+1. METHOD AND CONVENTIONS
+
+Rule: ant starts at (0,0) facing +x. On a white cell it turns right, flips it to black,
+steps forward; on a black cell it turns left, flips it to white, steps forward. Grid is a
+dict keyed by packed integer coordinates. Turn trace stored as a bytearray, 1 = right.
+
+onset = smallest s with turns[t] == turns[t+104] for all t >= s, verified over at least
+600 comparisons (about six highway periods) above s. An onset found within 600 steps of the
+end of a run is rejected and the run is extended, otherwise the reported onset is an artefact
+of the run length. This matters: without the margin, a 4,096-step cap reported onsets of
+3,990-3,991 for configurations whose true onset was 9,978.
+
+Three clocks were used only where stated. Everything is the turn-trace clock.
+
+Drift-aligned coordinates. The highway drifts (+-2,+-2) per 104 steps, so "behind the ant"
+must be measured along the actual drift vector, not along a fixed axis. For drift (dx,dy)
+the along-track coordinate is u = (dx*x + dy*y)/2 and the frontier at time t is the maximum
+of u over the ant's positions up to t. The division by 2 fixes the scale at one cell per unit
+of u along the diagonal. A is linear in that scale factor: normalising the drift to a unit
+vector and then dividing by 2 again halves every value of A, which is what happened in a
+cross-check of this measurement before it was corrected. Any comparison between two
+implementations has to fix this convention first. Measuring along a fixed axis (x+y) instead makes the
+depth grow at exactly the ant's travel rate, 1 cell per 26 steps, forever. This was the
+first bug found and it invalidated the first version of the census.
+
+The active-core depth A, horizon-free:
+    A = max over cells c of [ frontier_u at c's last read  -  u(c) ]
+A converges. Verified on 20 configurations at horizons 0, 1,000, 5,000, 20,000 and 100,000
+steps past onset: identical value in 20 of 20 cases (1.7 s).
+
+Machine: 2.6 M ant-steps/s uninstrumented, 1.8 M/s with per-cell last-read and frontier
+tracking. Total compute for everything below: about 190 s wall clock, roughly 19,000
+simulated configurations.
+
+Harness: five Python modules (core simulator, census, phase census, certificate audit,
+drift-aligned census), about 600 lines. On disk and can be emailed if wanted.
+
+------------------------------------------------------------------------------------------
+2. IMPLEMENTATION CHECK AGAINST THE DOCUMENT
+
+Before running anything, the reference implementation was checked against every number the
+document prints for the empty grid. Command: python3 antrun.py checks (0.02 s)
+
+  turn-trace onset (empty grid)          9,977     document 9,977      match
+  drift per 104 steps                   (-2,-2)   document (-2,-2)    match
+  turns per period                      R 58 L 46 document 58/46       match
+  translation classes of cells read     22        document 22          match
+  naive reversal cut of the transient   4,989 segs, median 2, max 11, mean 2.00
+                                        document 4,985, median 2, max 12, mean 2.0
+                                        (4 segments and 1 cell apart, off-by-one in where
+                                         the cut is placed; the same structure)
+
+The document's [MINE] numbers reproduce. The implementation is sound.
+
+------------------------------------------------------------------------------------------
+3. E3, THE BOUNDED ACTIVE CORE. THE ONE THAT MATTERS.
+
+3.1 The document's metric is horizon-dependent, and that is why its numbers are small
+
+Section C5 of the programme measures, at time T, the deepest cell behind the ant that is
+read at any future time. The future is unbounded, so the answer includes cells the ant
+reaches arbitrarily far ahead. With a 4,000-step lookahead the highway alone travels
+4,000/104 * 4 = 154 cells in the along-track coordinate, so the metric returns about 154
+plus the local footprint no matter what the configuration does.
+
+Measured (python3 exp.py e3 400 5, 5.6 s, n = 400, 5x5 boxes):
+
+  depth at onset, document's metric:  median 5,  max 161
+  depth at onset+3,000:               median 7,  max 45
+  deepest reach over the whole transient: median 48, max 248
+
+161 is 154 + 7. The 154 is the ant's own travel during the lookahead. The document's
+"nothing more than 4 cells behind the ant in the highway" is the 7, not the 161, and its
+"deepest reach behind is 41 at step 3,000" for the empty grid reproduces here as 40 under the
+same contaminated convention.
+
+3.2 The corrected measurement
+
+A as defined in section 1, drift-aligned and horizon-free. Commands:
+  python3 exp7.py e3f 400 5    (8.4 s)      python3 exp7.py e3f 400 7    (8.4 s)
+
+  5x5 boxes, n = 400:   min 12   median 34   p90 78   p99 106   max 140
+  7x7 boxes, n = 400:   min 10   median 34   p90 62   p99  98   max 124
+
+  A ~ onset^0.438, R^2 = 0.908   (5x5)
+  A ~ onset^0.407, R^2 = 0.887   (7x7)
+
+  by onset bin, 5x5:
+    onset      0-1,000   n=85    median A = 18   max 26
+    onset  1,000-3,000   n=130   median A = 30   max 46
+    onset  3,000-10,000  n=116   median A = 46   max 82
+    onset 10,000-50,000  n=69    median A = 80   max 140
+
+  by onset bin, 7x7:
+    onset      0-1,000   n=80    median A = 20   max 30
+    onset  1,000-3,000   n=148   median A = 30   max 44
+    onset  3,000-10,000  n=130   median A = 46   max 92
+    onset 10,000-50,000  n=41    median A = 72   max 114
+
+Falsification condition for this experiment: A saturates at a bound that does not grow with
+onset. It does not saturate. The exponent is stable across two independent box sizes, the fit
+is tight (R^2 about 0.9, versus 0.15 for the misaligned version), and the bin medians are
+monotone and reproducible between 5x5 and 7x7.
+
+The growth is close to the linear size of the explored region rather than to its area: a
+region of area about onset has diameter about onset^0.5, and A grows as onset^0.44. Measured
+directly, A divided by the along-track extent of everything the ant ever touched
+(python3 exp7.py e3g 400 5, 8.5 s) is median 0.042, rising from 0.023 for onsets below
+1,000 to 0.094 for onsets of 10,000-50,000.
+
+3.3 Large configurations and large onsets. THE CAP IS THE INITIAL OBJECT.
+
+This section exists because the k <= 7 census cannot separate the two variables. Over that
+range the onset range is only a factor of 1.3, so an exponent fitted there is not measurable.
+Configurations were drawn at density 0.5 in a (2k+1)^2 box, k = 4 to 128, giving onsets from
+229 to 277,566. Commands: python3 big.py then python3 big2.py (12 s each, 180 configurations).
+
+  k     n   median onset   max onset   median A   max A   median initial extent   median A/extent
+  4     30     3,441         70,451       37        144            -                     -
+  8     30     4,864         23,723       49         90            30                  1.61
+  16    30     8,862         58,925       73        108            63                  1.16
+  32    30    15,367         62,826      108        170           127                  0.85
+  64    30    30,637        144,723      174        274           255                  0.68
+  128   30    89,708        277,566      326        534           511                  0.64
+
+"initial extent" is the spread of the initial black set along the drift axis, u = (dx*x+dy*y)/2.
+
+Three readings:
+
+1. The exponent over two and a half decades of onset is 0.541, not 0.44. The 0.44 measured
+   within k <= 7 was fitted over too narrow a range to be an exponent, and the extrapolation
+   of A to 200-300 at onset 2 x 10^5 is withdrawn. The largest measured values are 534 at
+   onset 277,566 and 461 at 234,225.
+
+2. For k >= 32 the ratio A / initial extent falls below 1 and stays there. A is capped by the
+   object the ant started with. The cap is not a constant either: it is the diameter of the
+   starting configuration.
+
+3. At matched onset the size dependence is unambiguous. Onsets in 8,000-40,000 with k <= 8,
+   17 configurations: A median 68. Same onset window with k >= 64, 20 configurations:
+   A median 148. Two configurations with the same transient length differ in depth by a
+   factor of 2.2 because their starting objects differ in size.
+
+Reconciliation of a disagreement worth recording. A 40-configuration run of the same
+definition, onsets 312 to 233,168, gave A = 165.5 at onset 233,168 and was read as depth
+saturating near 120-180. The k = 64 row above has median initial extent 255 and median
+A/extent 0.68, which predicts A = 173 for a configuration of that size, and 165.5 / 255 =
+0.65. The 165.5 is the k = 64 cap, not a saturation in onset: at k = 128 the same onset range
+gives A of 400 to 534. The saturation reading comes from holding k fixed while onset varies.
+
+Falsification condition for this section: A exceeding the initial extent by an unbounded
+amount at large k, or the matched-onset gap closing. Neither happens; the largest ratio
+observed at k = 128 is 1.05.
+
+3.4 Why this matters for the lemma as written
+
+D3 in the programme reads: "For every finite-support state there is a D and a time after
+which no cell more than D behind the travel frontier is ever read again." D depends on the
+state. Every configuration measured has a finite A, so D3 in that form holds on all 800
+configurations. But if the ant reaches the highway then only finitely many cells are read
+after entry, so D3 follows from the conclusion. A lemma implied by what it is supposed to
+imply cannot be the step that gets there.
+
+The form with content is a D independent of the state. The data contradicts it twice over:
+A grows as onset^0.53 over two and a half decades of onset, and at fixed onset it grows with
+the extent of the initial configuration (section 3.3).
+
+So D3 is either vacuous (per state) or false (uniform). Either way it is not the crux the
+programme says it is, and the finite-state reduction does not follow from it.
+
+3.5 What is bounded, and it is worth keeping
+
+Fixed-lookahead dependency window, Chebyshev radius. Truncate every cell farther than R from
+the ant at time T, then ask whether the next K steps change. Command:
+python3 exp2.py e3b 150 5 2000 (13.1 s), 150 configurations, 1,200 measurements.
+
+  t < 0.2 onset:      median 12   max 24
+  0.2-0.5 onset:      median 16   max 48
+  0.5-0.9 onset:      median 16   max 64
+  t = onset-1:        median  6   max  8
+  t after onset:      median  6   max  6
+
+And it does not grow with the lookahead. Command: python3 exp5.py e3d 20 (8.6 s),
+20 configurations, 40 measurements at t = onset/2 and t = onset-1:
+
+  K =    500:  median 6   max 24
+  K =  2,000:  median 7   max 48
+  K =  8,000:  median 7   max 48
+  K = 20,000:  median 7   max 48
+  K = 50,000:  median 7   max 48
+
+Falsification condition: the window grows with K. It does not, up to a 50,000-step lookahead.
+So the dependency window is bounded by about 50 cells for any practical lookahead, and only
+the unbounded-future version is unbounded. That is the correct statement of the result and it
+is a weaker claim than the programme needs.
+
+3.6 THE RESIDUAL IS NOT BOUNDED EITHER. THERE IS NO BOUND OF ANY SHAPE.
+
+The question this section answers: A is capped by the initial configuration's extent for large
+k, so does subtracting that extent leave a bounded residual, allowing the lemma to be
+restated as "active core bounded by the starting object plus a constant"?
+
+Define Rp = max(0, A - initial extent), computed over 980 configurations: 830 random small
+ones (k = 4, 5, 7) and 150 density-0.5 blobs (k = 8 to 128), onsets from 229 to 277,566.
+Commands: python3 resid.py big4, python3 resid.py small 400 5, python3 resid.py small 400 7,
+python3 resid.py residsum (12 s total).
+
+Pooled over all 980:
+
+  R  = A - extent:   min -364   median 23   p90 58    max 133
+  Rp = max(0, R):    median 23   p90 58   p99 92   max 133
+  Rp ~ onset^-0.025, standard error 0.033, R^2 0.001
+
+A flat pooled fit with no trend. That number is misleading and it is the trap in this
+question. The pooled sample mixes two regimes: small configurations, where the extent is a
+handful of cells and essentially all of A is residual, and large blobs, where the extent
+dominates and the residual is zero. The large blobs are also the ones with the long onsets, so
+they cancel the growth.
+
+Within a fixed k the residual grows, at every k where it is measurable:
+
+  k     n    extent med   A ~ onset^b (se, R^2)      Rp ~ onset^b (se, R^2)
+  4     30       15       0.395 (0.019, 0.939)       0.664 (0.046, 0.885)
+  5    400        7       0.438 (0.007, 0.908)       0.543 (0.010, 0.881)
+  7    400       11       0.407 (0.007, 0.887)       0.632 (0.017, 0.774)
+  8     30       30       0.391 (0.031, 0.850)       0.877 (0.148, 0.603)
+  16    30       63       0.416 (0.037, 0.815)       1.045 (0.327, 0.362)
+  32    30      127       0.371 (0.035, 0.796)       not fittable, Rp = 0 in most rows
+  64    30      255       0.336 (0.043, 0.685)       not fittable
+  128   30      511       0.418 (0.067, 0.581)       not fittable
+
+Two answers, stated plainly.
+
+1. Is the residual bounded as onset grows? No. At k = 5, where the extent is a fixed 7 cells and
+   the residual is almost all of A, Rp grows as onset^0.543 with R^2 0.881. The pooled flatness
+   is an artefact of mixing the two regimes. Over the whole sample the largest residual is 133,
+   but that is a sample maximum, not a bound: it grows if the small-k sample is extended to
+   longer onsets.
+
+2. Does the residual depend on k once the extent is subtracted? Yes, strongly, and in the
+   direction that blocks the restatement. At matched onset in 8,000-40,000:
+
+     k=4: median Rp 62    k=5: 69.5   k=7: 58   k=8: 37
+     k=16: 19             k=32: 0     k=64: 0   k=128: 0
+
+   The residual is largest for the smallest starting objects, where the extent is a handful of
+   cells. "Core bounded by the starting object plus a constant" is false, because the constant
+   is not a constant: it grows with the transient, at rate onset^0.54 for k = 5.
+
+Note also that A itself grows with onset at every fixed k, including k = 128 (exponent 0.418,
+standard error 0.067, R^2 0.581). The k-dependence and the onset-dependence are both real and
+neither is an artefact of the other. A is a function of both variables and is bounded by
+neither.
+
+Conclusion, once: there is no bound of any shape on the depth from which the future still
+reads cells. Not a constant, not a function of onset alone, not the starting object plus a
+constant. Any proof of a bounded core would have to be false as stated, and the correct weaker
+target is not visible from this data.
+
+Falsification condition for this section: Rp flat in onset within a fixed small k. It is not;
+the exponent is 0.54 to 0.66 with R^2 above 0.77 at k = 4, 5 and 7.
+
+------------------------------------------------------------------------------------------
+4. E7, THE ENTRY CERTIFICATE. PASSES.
+
+What was tested: whether the 104-step certificate really is sufficient, by checking that the
+per-period read pattern repeats exactly. For each of 20 consecutive periods after onset,
+record for all 104 steps the cell's offset from the ant at the start of the period and the
+colour read before the flip. Then compare periods.
+
+Command: python3 exp4.py e7c 200 5 (2.0 s)
+
+  read pattern identical in all 20 periods:   200 / 200 configurations
+
+  drift distribution:  (-2,-2) 61   (2,-2) 59   (2,2) 44   (-2,2) 36   of 200
+  footprint of the 104-step period: along-track extent 9-13 (median 10),
+                                    lateral extent 9-13 (median 10)
+  black cells read per period: 46, identical in 200 / 200
+
+A second, independent check: for 400 configurations the run was extended 100,000 steps past
+the detected onset and the onset recomputed. It did not move in 400 of 400 cases
+(python3 exp2.py e7 400 5, 24.5 s).
+
+So the certificate is sufficient in every case measured: 104 steps of read pattern, the
+drift, and the footprint do determine the future, by induction. The programme's E7 concern
+is settled in the affirmative for this rule.
+
+The four diagonal drift signs occur in the ratio 112/105/98/85 out of 400 (and 61/59/44/36 out
+of 200), consistent with equal frequency as the document claims. No non-diagonal drift was
+seen in any of about 8,000 configurations.
+
+Two concrete numbers that replace the document's estimates: the highway's footprint is a band
+of about 10 by 10 cells, and it reads 46 black cells per period (matching the 46 left turns).
+
+------------------------------------------------------------------------------------------
+5. E4, BOARDING PHASES. PASSES, AND PINS THE PHASE CONVENTION.
+
+Definition used: the turn word of the 104 steps starting at onset, matched against the empty
+grid's highway word by cyclic rotation. The reference word has no rotational symmetry
+(only the identity shift reproduces it), so the phase is unique when it exists.
+
+Commands: python3 exp2.py e4 4000 5 (28.3 s) and python3 exp2.py e4 1500 7 (11.4 s)
+
+  4,900 configurations in 5x5 boxes: 15 distinct boarding phases
+    {0, 16, 21, 24, 25, 30, 31, 91, 97, 98, 99, 100, 101, 102, 103}
+
+  3,000 configurations in 7x7 boxes: 12 distinct boarding phases, all inside the 5x5 set
+
+  Exactly one of the 104 possible phase shifts maps all 15 realised phases inside the
+  published 22-phase list {15,20,23,24,25,29,30,71,82,89,90,91,92,93,96,...,103}.
+  That shift is -1, giving {15,20,23,24,29,30,90,96,97,98,99,100,101,102,103}.
+
+So 15 of the 22 published phases are realised, the set is stable across box size, and the
+phase convention is fixed by the data rather than assumed. The Zenodo note reported 13 of 22
+over 9,393 ants; 15 of 22 over 7,900 is the same picture.
+
+Seven phases were never seen: 25, 71, 82, 89, 91, 92, 93. Either they are rare or they are
+unreachable from random boxes; this data cannot separate those.
+
+Falsification condition: the realised set exceeds 22, or no shift maps it inside the
+published list. Neither happens. D5 is independently confirmed.
+
+Onset does depend on the phase. Median onset by phase, 4,900 configurations:
+  phase 100: 1,585     phase   0: 2,174     phase 103: 2,488
+  phase  99: 3,022     phase 102: 3,168
+So the entry phase carries real information about the transient length.
+
+------------------------------------------------------------------------------------------
+6. E2, THE ONSET DISTRIBUTION. THE DOCUMENT'S PASS CRITERION IS MET AND THE RESULT IS STILL
+   NOT USABLE.
+
+10,026 configurations: k=2 exhaustive (15), k=3 exhaustive (511), k=4 random (3,000),
+k=5 (3,000), k=6 (2,000), k=7 (1,500). Command: python3 exp.py e2 4000, run three times,
+50 s total. Fits over the upper 30 per cent of each sample.
+
+  k    n      p50    p75     p90     p99      max      exp R^2  power R^2  index
+  2    15    2,778   9,978  11,387  13,926   19,376     -         -         -
+  3   511    1,972   4,616  10,275  34,840   51,277    0.66      0.94      0.158
+  4  3000    2,109   4,504   9,641  30,806   59,083    0.67      0.94      0.165
+  5  3000    2,475   5,830  12,424  29,379  131,699    0.57      0.93      0.198
+  6  2000    2,458   5,867  11,422  31,259   61,604    0.73      0.95      0.191
+  7  1500    2,535   5,965  12,119  32,849   90,374    0.67      0.95      0.185
+
+E2's PASS condition, a stable tail shape across k, is met: the power-law index is 0.158 to
+0.198 across five box sizes and the exponential is a much worse fit at every k.
+
+But the stable shape cannot be the true tail. A power law with index 0.19 fitted over the top
+30 per cent (cut near 10,000, survival about 0.3) predicts P(onset > 10^6) = 0.3 * 100^-0.19,
+about 12 per cent. The exhaustive k<=5 enumeration of 33.6 million configurations found a
+maximum of 233,232. Twelve per cent above a million is off by orders of magnitude, so the
+distribution must bend down somewhere between 10^5 and 10^6 and the fitted law is a
+description of the body, not of the tail.
+
+The substantive finding is different and stronger: the onset distribution barely depends on
+the box size. p50 moves from 1,972 at k=3 to 2,535 at k=7, p99 sits near 30,000 at every k,
+and the index is flat. Configuration size is not the variable that controls the transient.
+
+Consequence for the programme: E6 was premised on searching "inside a known distribution".
+There is no known distribution beyond about 10^5, so E6 has no distribution to search inside.
+
+------------------------------------------------------------------------------------------
+7. E5, ROUND STRUCTURE OF THE TRANSIENT. FAILS.
+
+Command: python3 exp2.py e5 (under 1 s), empty grid, transient only.
+
+Naive cut at reversals of the along-track coordinate reproduces the document: 4,989 segments,
+median 2, max 11, mean 2.00. The document's C3 conclusion is right, this cut is noise.
+
+Cut at returns to territory last visited more than lag steps ago, lag 50 / 200 / 1,000:
+
+  lag    rounds   median  mean   max   distinct lengths  consecutive equal
+   50     3,321      1    2.99    50         38               0.541
+  200     2,466      1    3.92   163         54               0.518
+ 1000     1,344      1    6.47   541         64               0.462
+
+Test for the ruler-sequence structure the Skelet #17 proof exploits: group round lengths by
+the 2-adic valuation of the round index. If lengths followed a 2-adic rule, mean length would
+scale like 2^v2(i). It does not:
+
+  lag 200, mean length by v2(i): v2=0: 3.89  v2=1: 3.65  v2=2: 4.56  v2=3: 3.92
+                                 v2=4: 4.81  v2=5: 2.77  v2=6: 3.26  v2=7: 4.10
+
+Flat, no scale structure, no period doubling, and about half of all consecutive rounds have
+identical length. First 24 round lengths at lag 200:
+  1, 6, 26, 1, 1, 1, 1, 1, 1, 1, 6, 26, 1, 3, 1, 33, 3, 1, 1, 12, 15, 1, 9, 1
+
+E5's FAIL condition is met: no recursive structure found. The "abstract the transient to a
+rewriting system" template has nothing to grip on this decomposition. That is a negative
+result about this decomposition, not about the ant, and a different cut might behave
+differently, but the two natural cuts both fail.
+
+------------------------------------------------------------------------------------------
+8. E6, TARGETED SEARCH. NO GRADIENT.
+
+Command: python3 exp2.py e6 900 then python3 exp6.py e6b 2500 (19.1 s total), 3,400
+evaluations in 5x5 boxes, hill climbing on onset with 1-3 cell mutations and 5 per cent
+random restarts.
+
+  best onset found: 53,770 after 3,400 evaluations
+  record curve: 463, 4,392, 16,287 (eval 3), 24,627 (37), 26,584 (173), 46,570 (233),
+                47,060 (488), 47,959 (1,217), 48,448 (1,807), 48,945 (1,876), 53,770 (2,691)
+  mean onset, first 20 per cent of evaluations: 4,848
+  mean onset, last 20 per cent:                 4,943
+
+Against random sampling at 3,000 draws, which reached 131,699: the hill climb returns
+15.8 per evaluation, random sampling returns 43.9. Targeted search does worse than random.
+
+E6's FAIL condition, "nothing either way", is the honest reading, with one addition: the
+flat mean and the step-shaped record curve say there is no local gradient in onset. That is
+consistent with E2 (a heavy body with no usable tail law) and with E5 (no round structure).
+Three independent routes say onset behaves like a lottery over this landscape.
+
+------------------------------------------------------------------------------------------
+9. WHAT THE DOCUMENT GETS WRONG, IN ORDER OF CONSEQUENCE
+
+1. C5's active-core numbers are horizon-contaminated. "Nothing more than 4 cells behind" and
+   "deepest reach 41 at step 3,000" are measured with an unbounded future and a bounded run,
+   which makes them dominated by the ant's own travel during the lookahead. Corrected, the
+   highway footprint is a 10 by 10 band and the transient depth is A, median 34, max 140.
+
+2. D3 is not the crux. Per state it is implied by the conjecture; uniformly it is false,
+   with A ~ onset^0.53 and a further dependence on the size of the initial configuration. The programme's claim that "D3 + D4 + D1 + a finite check" implies
+   the conjecture does not survive: the D3 it uses cannot be the D3 that has content.
+
+3. E3's PASS condition ("a depth D stable in T and not growing with onset, small enough, say
+   below 100") fails on every clause. A grows with onset, it grows with the size of the initial
+   configuration at fixed onset, and it reaches 534 in the large-configuration regime.
+
+3b. The lemma fails in a second, independent way the programme does not consider: the depth is
+   capped by the extent of the initial configuration rather than by anything dynamical. A
+   proof of a bounded core that did not control the starting object's diameter would be false
+   for large starting blobs.
+
+4. E2's PASS condition is met but the fitted law cannot be extrapolated, so the premise of
+   E6 does not hold.
+
+5. E5 fails and E6 has no gradient, so the two routes the programme offers toward a proof of
+   D3 both come back empty on this decomposition.
+
+What survives, and it is worth keeping: the entry certificate is sufficient (200 of 200 over
+20 periods), the boarding phase set is 15 of the published 22 under a uniquely determined
+phase offset, the drift is always one of the four diagonals at equal frequency, and the
+highway reads 46 black cells per period in a 10 by 10 band. The target set really is finite
+and written down, exactly as the programme argues. The gap is the same gap, and it is now
+measured rather than described.
+
+------------------------------------------------------------------------------------------
+10. WHAT WOULD FALSIFY EACH RESULT
+
+E3f (the headline). The large-onset check and the residual test have both been run (sections
+3.3 and 3.6). The exponent is settled at 0.53 over two and a half decades, and the residual
+after subtracting the initial extent is not bounded either. The lemma is therefore not
+repairable by restating it against the starting object.
+
+What is open is the shape of the right weaker statement, and it is not visible from this data.
+The measured facts are: the core is bounded by roughly 50 cells for any lookahead up to 50,000
+steps, it collapses to 6 cells once the highway starts, and over the unbounded future it is
+bounded by nothing. A usable lemma would have to be about the fixed-lookahead object, which is
+a different statement from D3 and does not give a finite state space. Whether that
+fixed-lookahead bound can be proved, and whether it buys anything, is the real open question.
+
+E3b, E3d (fixed-lookahead window). A window that grows with K, or a median above about 100.
+Not observed up to K = 50,000.
+
+E7c (certificate). A period whose read pattern differs from the first. Zero in 200.
+
+E4 (phases). A 16th phase outside the published 22, or a phase set that changes with box
+size. Neither observed.
+
+E2 (distribution). A tail index that drifts with k. It does not; it sits at 0.16-0.20.
+
+E5 (rounds). Mean length scaling with 2^v2(i). It does not.
+
+E6 (search). A hill climb beating random sampling at equal budget. It does not.
+
+------------------------------------------------------------------------------------------
+11. HOW TO RERUN
+
+Harness is five Python modules, standard library only, no arguments beyond what is listed.
+Each command prints its own summary:
+
+  python3 antrun.py checks                  implementation check, 0.02 s
+  python3 exp.py   e2 4000                  onset sample, appends to a jsonl, resumable
+  python3 exp.py   e2sum                    distribution table and fits
+  python3 exp.py   e3 400 5                 document's metric, census
+  python3 exp.py   e3c 600 5                intermediate (misaligned) metric, kept for the record
+  python3 exp7.py  e3f 400 5                drift-aligned horizon-free A, census
+  python3 exp7.py  e3fsum 5                 summary, growth fit, onset bins
+  python3 exp7.py  conv7 20                 convergence of A in the horizon, 20 configs
+  python3 exp7.py  e3g 400 5                A against the extent of the explored region
+  python3 exp2.py  e3b 150 5 2000           influence radius, fixed lookahead
+  python3 exp5.py  e3d 20                   influence radius against lookahead K
+  python3 exp2.py  e4 4000 5                boarding phase census
+  python3 exp2.py  e4sum 5                  phase table
+  python3 exp2.py  e5                       round decomposition
+  python3 exp2.py  e6 900                   hill climb
+  python3 exp4.py  e7c 200 5                read-pattern certificate audit
+  python3 exp2.py  e7 400 5                 onset stability over a 100,000-step extension
+  python3 big.py                            large-configuration census, k = 4 to 128
+  python3 big2.py                           same plus the initial extent along the drift axis
+  python3 resid.py big4                     k=4 blob rows with extent
+  python3 resid.py small 400 5              A and extent for the small-configuration census
+  python3 resid.py residsum                 residual analysis, per-k fits, matched-onset table
+
+All censuses are append-only and resumable: rerunning a command continues where it stopped.

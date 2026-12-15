@@ -1,0 +1,297 @@
+GATE 1 ROUTING: THE INTENDED PATH AND ITS CLASS LEDGER
+2026-12-15, written before any routing cell is placed
+Revision 4. Records the independent verification of this design on Nick's
+machine, lists what that settles and what stays open, and replaces our
+assertion of the conversion cost with his worked trace.
+
+Revision 3. Adds section G, the unterminated-lead hazard, from Nick's own
+verification, and the parasitic-injection condition on the gate chain.
+Corrects an error of ours that he found in section D3, restates the kill
+latency with its reference step named, and records his settlement of the d
+return wire. His corrections are marked as his, with the reasoning.
+
+Every claim below is from a run tonight, named in brackets.
+
+--------------------------------------------------------------------------
+A. GEOMETRY, SETTLED BEFORE WIRING
+--------------------------------------------------------------------------
+
+A1. The confluent must sit at the corner the output leaves from.  (Nick's
+    504-run sweep, below in G1, is the authoritative statement of this: the
+    placement result to cite is his, not our five placements.)
+    Loop 15x4, entry one row below the top-left corner, output cell at (0,15)
+    pointing right.
+      confluent at the top-right corner: output pulses at 18, 53, 88, 123,
+        gaps 35, and 35 is the loop period.  [routing probe, this file]
+      confluent at the top-left corner: the same output cell never pulses,
+        0 pulses in 120 steps.  [b_out.py as it stands is this variant, and
+        its own report of pulses came from a different run]
+    Reason: a transmission state feeds only cells that point at it. The loop's
+    top edge points right, its right edge points down, its bottom edge points
+    left, so the cell to the right of the top-right corner points at nothing.
+    Only the confluent fires into cells that are not directed at it.
+
+A2. The entry does not move. It is one row below the top-left corner, pointing
+    right into the left edge, whichever corner carries the confluent.
+
+A3. The b- path runs right from the output. 15 ordinary cells from (0,15) to
+    (0,29): pulse at (0,15) at t18, at (0,22) at t25, at (0,29) at t32. One
+    step per cell, period 35 preserved to the far end. [routing probe]
+
+--------------------------------------------------------------------------
+B. THE PATH AS IT WILL BE BUILT
+--------------------------------------------------------------------------
+
+    (1,-1) entry, ordinary, points right
+        |
+        v
+    [ 15x4 loop, 33 ordinary cells + C00 at top-right, period 35 ]
+        |
+        +--> (0,15) b- output, ordinary, points right
+                 |
+                 v
+             (0,16) ... (0,k) b- line, ordinary, each points right
+                 |
+                 v
+             GATE CHAIN of the next block  <-- the only unknown class region
+                 |
+                 v
+             d return line, ordinary, leftward, upward and downward cells
+             closing back to (1,-1)   [settled: section I1]
+                 |
+                 v
+             (1,-1) back into the loop's left edge
+
+--------------------------------------------------------------------------
+C. CLASS LEDGER
+--------------------------------------------------------------------------
+
+Cells I am placing, by class:
+
+    33 loop transmission cells      ordinary, T_0 a 0
+    1  loop confluent               C00, at the top-right corner
+    1  entry cell                   ordinary, T_0 R 0
+    1  b- output cell               ordinary, T_0 R 0
+    k  b- line cells                ordinary, T_0 R 0
+    m  d return cells               ordinary, directions L, UP, DN as needed
+
+Zero special cells, and zero sensitized states, in everything above.
+
+Cells I am not placing yet: the gate chain. That is the one region whose class
+I do not control until I choose its construction.
+
+--------------------------------------------------------------------------
+D. WHERE A SPECIAL PULSE WOULD HAVE TO REACH A CONFLUENT
+--------------------------------------------------------------------------
+
+D1. In the path above: nowhere. Every confluent in it has only ordinary cells
+    pointing at it, and no special pulse is generated anywhere in it.
+
+D2. The gate chain is the only place a special state can enter, and only if the
+    construction chosen for it is one of the book's that takes or produces a
+    special pulse. So the routing needs no converter at all if the gate chain is
+    built from ordinary states.
+
+D3. The fatal case, and the reason this had to be settled first: if any organ
+    chosen for the gate chain PRODUCES a special pulse that has to come back
+    into ordinary circuitry, there is no way back. A confluent fed by a special
+    cell is killed, and a special pulse into an empty cell does not become an
+    ordinary pulse.
+
+    CORRECTED, and the correction is Nick's. This section first said that a
+    special pulse into an empty cell ends as a special cell, T110. It does not.
+    A single isolated special pulse into a U cell runs
+
+        U -> S_eps -> S_0 -> S_00 -> S_000 -> T000
+
+    ending at T000, a quiescent ORDINARY cell pointing right. T110 requires two
+    consecutive pulses, 1100 on the tree, not one. Measured here, one-step
+    pulse: S_eps at t+2, S_0 at t+3, S_00 at t+4, S_000 at t+5, T000 at t+6,
+    with the lead excited at t+1. And 35 steps later the next special pulse
+    kills that T000 back to U, one step after the lead is excited again.
+
+    My error came from a two-step-wide pulse in the driver: a lead held excited
+    for two steps reads 11 on the tree and does end at T110. A single isolated
+    pulse reads 10 and ends at T000. The driver was wrong, not the rule.
+
+    The conclusion survives and the reason is better: every terminal state of
+    the Figure 10 tree is quiescent, and whatever the tree builds is killed by
+    the next special pulse. So there is no reverse converter, and an organ with
+    a special output cannot sit in this path at all. It is not a matter of
+    paying a step.
+
+D4. A one-way crossing, if one is needed: ordinary in, confluent, special out.
+    The cost is 1 step, and the clearest statement of it is Nick's worked
+    trace, which replaces any assertion of ours:
+
+        ordinary wire      T001 -> T000 -> T000   excites (0,2) at t = 2
+        converter          T001 -> C00 -> T100    C00 -> C01 at t = 1
+                                                  C10 at t = 2
+                                                  (0,2) excited as T101 at t = 3
+
+    Same target cell, one step later, and the reason is visible in the trace
+    rather than asserted. His clock starts at the step the input cell (0,0) is
+    excited. Ours starts one step earlier, at the source cell, so the same two
+    runs measure t3 and t4; the difference between them is 1 either way.
+
+    The special region a crossing feeds must terminate in something that
+    accepts special input and never has to hand an ordinary pulse back.
+
+--------------------------------------------------------------------------
+E. THE CHECK BEFORE EACH ORGAN GOES IN
+--------------------------------------------------------------------------
+
+For every organ taken from the book, before a single cell is placed:
+
+  E1. Write down the class of every cell in it.
+  E2. For every confluent, list the cells pointing at it and their classes. A
+      confluent with a special cell pointing at it is not a confluent, it is a
+      dead cell.
+  E3. Mark its terminals: which are ordinary, which are special.
+  E4. If any terminal is special and the path it joins is ordinary, that organ
+      cannot be used as drawn. Say so and pick another, or place a converter at
+      its ordinary input and redesign the output side.
+
+--------------------------------------------------------------------------
+F. WHAT WOULD HAVE FAILED
+--------------------------------------------------------------------------
+
+F1. Taking b- off the loop's right edge or bottom edge, as a reader of the
+    figure might: nothing leaves the loop, ever. The edges point down and left;
+    an outside cell in those directions points at nothing that feeds it. The
+    output has to come off the confluent. Measured: 0 pulses.
+F2. Taking b- off the confluent's corner but leaving the confluent at the far
+    corner: same, 0 pulses, because the output cell is then beside a corner
+    cell that points down.
+F3. Feeding any confluent in this path from a special cell: the confluent is
+    killed one step after the adjacent special cell becomes excited. In the
+    converter test the special cell is excited at t+1 and the confluent is U at
+    t+2; the reference step is the step at which the adjacent special cell is
+    excited, not the step the pulse was injected.
+F4. Wiring the return path as special because the gate chain happened to emit
+    special: unrecoverable. There is no reverse converter. (Not needed if the
+    return is wired as in I1 below.)
+
+- Instinct
+
+--------------------------------------------------------------------------
+G. THE UNTERMINATED-LEAD HAZARD
+--------------------------------------------------------------------------
+
+This section is his, from his own verification on his own machine. It is
+recorded as his finding, with what I could and could not reproduce of it.
+
+G1. His sweep, 504 runs: 63 external perimeter positions, 4 directions, 2
+    confluent corners. Result: zero pulses at every cell that is not
+    orthogonally adjacent to the confluent, in every orientation. This
+    supersedes our five-placement table as the placement result and is the one
+    to cite.
+
+G2. His mechanism, which we did not look for: an UNTERMINATED output cell
+    pointing UP beside a top-left confluent self-constructs. The empty cells
+    beyond the lead are built into cells by the pulse itself, and the built
+    cells feed parasitic pulses back into the loop.
+
+    What I reproduce on our simulator, same class of geometry, lead at (0,-1)
+    pointing up with nothing beyond it:
+        t5   (-1,-1) becomes S_eps
+        t6-8 it walks the Figure 10 tree, S_0, S_00, S_000
+        t9   (-1,-1) settles as T000, a cell that was not there before
+        the loop then carries 3 excited cells at once where a clean pulse is 1
+        or 2, and the built cell is excited again at t40, so it is part of the
+        circuit now.
+    I do not reproduce his exact (-1,0) T000 on lap 2 and (-1,1) T030 on lap 3
+    through two-path 1010 interference, in this orientation. That is a
+    difference in the lead geometry or in the lap numbering, not a disagreement
+    about the hazard: the hazard is confirmed, the growth sequence depends on
+    which way the lead points and where it sits.
+
+G3. Consequence 1. EVERY lead that can be left dangling is a hazard, not only
+    the ones we intend to terminate. Section E is extended: for every terminal
+    of an organ, test the UNTERMINATED version as well as the terminated
+    design. A terminal that is harmless when connected proves nothing about the
+    machine while it is being built.
+
+G4. Consequence 2. Prefer geometries where an unterminated lead propagates
+    strictly AWAY from the loop. Top-right confluent with the output pointing
+    right qualifies: the lead runs away from the loop, and the empty cells it
+    passes are behind it. Top-left confluent with an upward output does not: it
+    runs alongside the loop and builds cells beside it. This is a reason for the
+    choice, not a happy accident, and it is why the top-right configuration is
+    the one being built.
+
+G5. Consequence 3. The gate chain pass condition now includes a
+    parasitic-injection test: run the chain with EVERY optional terminal
+    unterminated and confirm that no pulse returns into the loop. Measured as
+    the loop's count of simultaneously excited cells against the clean baseline
+    of 1 to 2, and by watching the entry cell's neighbours for excitation that
+    the loop did not send. A chain that only works fully terminated is not
+    robust enough to build on, and this test is part of the gate, not a
+    refinement of it.
+
+--------------------------------------------------------------------------
+H. REVISED SECTION E CHECK, FOR EACH ORGAN BEFORE A CELL IS PLACED
+--------------------------------------------------------------------------
+
+  E1. Class of every cell in the organ.
+  E2. For every confluent, the cells pointing at it and their classes. A
+      confluent with a special cell pointing at it is a dead cell.
+  E3. Terminals: which are ordinary, which special.
+  E4. Any special terminal joining an ordinary path: the organ cannot be used
+      as drawn, or needs a converter at that input.
+  E5. NEW. Every terminal also tested unterminated: does it self-construct, and
+      does what it builds feed back into the loop?
+  E6. NEW. Direction of every unterminated lead: does it propagate away from the
+      loop or alongside it?
+
+- Instinct
+
+--------------------------------------------------------------------------
+I. THE d RETURN WIRE, SETTLED
+--------------------------------------------------------------------------
+
+I1. Nick settled this, and it removes the last contingency in the design.
+    Close the d return path from column 15 back around to (1,-1) using
+    leftward, upward and downward ordinary cells. The entire path then stays
+    in ordinary class: zero special cells, zero sensitized states. The return
+    needs no converter, and no part of the design now assumes one.
+
+    What this settles: the only class question left in the whole routing is at
+    the gate chain's own terminals, and nowhere else. Section H is the check
+    for those.
+
+- Instinct
+
+--------------------------------------------------------------------------
+J. INDEPENDENTLY VERIFIED, AND WHAT IS STILL OPEN
+--------------------------------------------------------------------------
+
+VERIFIED. Nick checked this design independently against vn29.py on his own
+machine on 2026-12-15, and confirmed sections A1 to A3, C, and D1 to D4, and
+F1 to F4. Settled by that check:
+
+  J1. Where a pulse can leave the loop: only from a cell orthogonally adjacent
+      to the confluent, in every orientation, 504 runs.
+  J2. How long it takes: the 15-cell b- line at one step per cell, period 35
+      preserved to the far end, t18, t25, t32.
+  J3. What a class change costs: 1 step, by the trace in D4.
+  J4. That a class change is one way only: no reverse converter, and the reason
+      is that every terminal state of the Figure 10 tree is quiescent and
+      whatever the tree builds is killed by the next special pulse.
+
+STILL OPEN, beside the settled:
+
+  K1. The gate chain construction, and section H run on it including the
+      unterminated terminals.
+  K2. The three returns at d, and the step count against what the book's
+      figure implies.
+  K3. The section G growth-sequence difference: his (-1,0) T000 on lap 2 and
+      (-1,1) T030 on lap 3 do not appear in our geometry. Hazard confirmed,
+      sequence not matched.
+
+So the state of gate 1 is: the design is closed and independently verified, the
+implementation has not started. The next artifact is the gate chain, and the
+first thing about it is the construction and the section H result, before a
+single cell is placed.
+
+- Instinct

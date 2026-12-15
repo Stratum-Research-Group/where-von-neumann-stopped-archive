@@ -1,0 +1,383 @@
+# Independent check of *Where Von Neumann Stopped, A Visit Flips the Cell*
+
+Version checked: the 36-chapter, 53-page copy (`where-von-neumann-stopped-99a7aac3.md`,
+38,394 words). Earlier copies (35 chapters, 49 pages) were read first and the differences
+diffed; the three wording changes and the renumbering were confirmed to touch no number.
+
+Date of check: 14 December 2026. Checker: independent of the authoring agent.
+
+## How the check was done
+
+Three kinds of check, kept separate so you can see which is which.
+
+1. **Re-run.** The archive named in the chapter's reproduction block was unpacked and its
+   script run on this machine, and the printed number compared with the text.
+2. **Re-derive.** Where a run was too large to repeat (billions of ant steps, a 14,800-rule
+   sweep), the archived JSON, CSV or log was recomputed from, independently of the report
+   that quotes it.
+3. **Read.** Where neither was possible, the cited report or source document was read and
+   the number traced to it. Those are marked "read" and are weaker.
+
+Every message id the paper cites was fetched and checked to exist. Every reproduction
+block was checked against that message's actual attachment list.
+
+## Headline counts
+
+| verdict | count | chapters |
+|---|---|---|
+| pass | 28 | 1, 2, 3, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 34, 35 |
+| fail | 8 | 4, 5, 8, 9, 18, 23, 33, 36 |
+| unverifiable | 0 | — |
+
+No chapter was unverifiable for want of a source. One line inside chapter 33 has no
+archive behind it (see below), and chapter 11 only passed after I repaired its package.
+
+The three gate checks the paper tells a checker to run first:
+
+| gate | result |
+|---|---|
+| gate truth tables, AND 124/124/132/224, Copy 108/144 | **pass on the numbers, fail as a check** — the archive's own `run_all.py` prints 123/123/131/223 and 75/47. See chapter 8 and chapter 33 below. |
+| chain 292/292/300/364 | **pass** (`chain_verify.py` reproduces all four totals) |
+| read set at 104 phases, 38 to 53 cells, 10.000000 | **pass** (38–53, median 44, 23 phases at exactly 40, extent 10.000000 at every phase, flip test 40/40, 41/41, 38/38, control 60/60) |
+
+## Chapter by chapter
+
+### Part I
+
+**1 Cells, quiescence, update — PASS.** 29 states, 10 quiescent, 19 that do work: checked
+in `vn29.py`'s state encoding (U + 9 terminal states quiescent; 16 transmission, 4
+confluent, 8 sensitized). The arm-head stability check (forty steps, no drift) is stated in
+the stage-two report and in the ledger. Labels are right: the quiescence check is a run
+[measured], the counting is [proven].
+
+**2 Transmission states — PASS.** V1, V3, V4, V5, V9, V10 and the growth sequence 10000 all
+reproduce on `validate.py` and `validate2.py` (13 of 13 pass). The confluent's two units of
+delay is V3's measured output; the ordinary/special non-excitation is V9. Each is labelled
+[measured] and each is a run, so the label is right.
+
+**3 The growth rule — PASS.** `growth_table.py` reproduces all nine sequences and the state
+each produces, 9 of 9, and the p.275 table against the Figure 10 tree. The decode
+1 + 1011 + 1 + 1111 = 1101111111 is arithmetic on the printed strings and checks.
+
+**4 Colour count — FAIL (one sentence).** The cyclic table reproduces exactly (364 rules
+over k = 2, 3, 4; 4/2/2/0, 16/4/12/0, 8/2/0/0, 64/4/24/0, 16/2/2/0, 256/4/84/0). The
+write-back table reproduces (64/0/0, 1,728/6/1, 65,536/348/10). The 2^N tree reproduces
+(3, 12, 37, 102, 263, 648 cells; 2, 6, 14, 30, 62, 126 steps). The mark tape reproduces
+(32, 63, 92). The density figures reproduce (0.0, 1.0, 1.585, 1.585, 1.585).
+**The discrepancy:** the text says "the crossover in cells is N = 4". The merged corridor
+costs 33 cells at N = 3 against the tree's 37, so the crossover is **N = 3**. The merge
+table in `report_merge.txt` gives 11, 22, 33, 44, 55, 66 against 3, 12, 37, 102, 263, 648,
+and 33 < 37.
+
+**5 Dimension — FAIL (one sentence).** Everything else in the chapter matches the archived
+JSON: 213 of 576 rules carry the invariant, 215 of 400 in the 4D sample, 351 with an odd
+orientation cycle, 160 secretly lower dimensional, the 30,000-step split 512/60/4, 0.7 per
+cent against 24.3 per cent, 60 of 60 stability, 136 of the 146 unbounded at rank 4, 133
+still unbounded at 200,000 steps, and the whole sweep section (the three fits, the budget
+table, 0.5896 against 0.6299 with p = 0.0838, the spectral powers, 597 of 783, d = 76 at
+0.500 with [0.431, 0.569]).
+**The discrepancy:** "496 of the 516 translating regimes start at step 0 with period 3 or
+less". The census gives **496 starting at step 0** and, separately, **344 with period 3 or
+less** (28 + 120 + 196). Only 340 satisfy both. The sentence fuses two counts. The
+13 December report has the same fusion ("96 percent of the translating regimes are
+immediate, with period 3 or less"), so the paper inherited it, but it is wrong as printed.
+
+**6 What the substrate will not do — PASS.** Each row traces to its chapter; the two rows
+quoted in prose (capacity 0.0/1.0/1.585, the one 3D rule) match chapters 4 and 16.
+
+### Part II
+
+**7 The rule and the conventions — PASS on every number.** Re-derived from scratch on an
+independent implementation: 58 right turns, 46 left, 12 new black cells per period, drift
+(-2, -2), heading restored, speed sqrt(2)/52. Onset 9,977/9,978 is consistent with the
+first periodic position (9,976 in zero-based position counting, which is step 9,977 in the
+turn trace) and with the later 9,984 = 96 x 104 block boundary and 10,088 detector reading.
+The detector and certificate descriptions match the programme's own convention document.
+*Citation defect:* the block says "the C detector is `ant.c` in the version 3 zip". The
+version 3 zip carries `src/antx.c` and `src/antsim.c`, not `ant.c`. `ant.c` is in the
+battery package (`1a26fea88c0850ca`) and in the v2 zip.
+
+**8 The drawn library — numbers PASS, reproduction block FAILS.** The gate cells, the 616-cell
+bounding box (28 x 22), 123 to-right cells, the register cells and the pitches all check.
+**On the exit steps:** the text's 124/124/132/224 and 76/48 are **right**, and the archive's
+`run_all.py` printing 123/123/131/223 and 75/47 is counting a different thing. Instrumenting
+`ant_gate.evaluate` shows arrive = 123, leave = 124 for the same run; the tape package's
+`verify.py` independently gives 124 and 76. So 124 is "steps to leave through the exit",
+which is what "steps to its exit" says, and 123 is "steps to arrive at the exit cell". The
+defect is that the archive prints the arrival count under a header that says "steps to
+exit", so a checker following the paper's own instruction gets 123 and thinks the paper is
+wrong. Either the archive should print both, or the paper should state the convention.
+**The reproduction block:** it cites `1a274e9d69ae90f8` and `1a274f1398d92e78` for "the Copy
+error and its correction". Both messages carry **zero attachments**; the 108/144 figures
+exist only in the email bodies, and the Copy gate is reproducible only from the tape
+package's `verify.py`.
+
+**9 Chaining — FAIL (reproduction block).** The chain totals 292/292/300/364 reproduce
+exactly, and the NAND truth table is right. **The block does not resolve:** "Archives: the
+attachments of those three messages" (1a27527d48f4da59, 1a27528ed06d0756, 1a2756c1dce341dc).
+All three messages have zero attachments. `chainlib.py`, `verify.py`, `analysis1.py`,
+`analysis2.py`, `analysis3.py` and `gates4.py` do not exist anywhere in the record. The
+chain is reproducible only from `chain_verify.py` inside `antmachine.zip` (message
+1a275aac6eda6398), which is not what the block names.
+**Decomposition:** the text's 124 + 92 + 76 = 292 is the correct decomposition of the
+measured total. `chain_verify.py`'s own printout gives 123 / 93 / 75, which sums to 291 plus
+the final step off the lattice; its segments are counted at the boundary in a way that
+double-counts one step. The paper's decomposition is right; the script's printout is the one
+to distrust, and the block should say so.
+
+**10 The column tape — PASS.** 513 = 304 body + 199 corridor + 10 register; 834 and 978
+steps; 278 and 326 per hop; 389 of 513 (75.8%) and 411 (80.1%) left flipped; 199 of 199
+corridor; 184 of 304 body; corridor costs 91, 182, 130; four positions and not five, with
+no corridor found for the fourth link. All re-run from `measure.py`, `returns.py` and
+`analysis.txt`.
+
+**11 The Cross gate — PASS, after repairing the package.** The truth table reproduces
+(252, 900, 1,324, 1,860), the identity checks pass, and the interference figure is right
+(the separate costs sum to 1,972 against 1,860 measured, 112 shared steps). The consumption figures (82 of
+289, 194 of 289) and the 66-variant analysis are in the report. *Packaging defect:*
+`cross.py` imports `lab.py`, which is not in `cross_package.zip`, and hardcodes
+`/downloads/work/cross/fig7.json`. The package is not self-contained; I had to supply both.
+
+**12 The accumulator — PASS.** The k = 2 to 6 table reproduces exactly (583, 1,103, 1,771,
+2,587, 3,551 cells; 942, 1,876, 3,106, 4,632, 6,454 steps; 8/16/32/64/128 rows), and the
+chain rebuild check is 292/292/300/364.
+
+**13 The programmable fold — PASS.** All six programs reproduce (777/1,078, 1,771/3,106,
+1,231/2,002, 1,205/1,958, 1,249/2,038, 1,469/2,490, each 32 of 32), and the seven- and
+eight-stage runs are 256/256 in 8,572 and 512/512 in 10,986, with 1,016 rows in total.
+
+**14 The ceiling — PASS.** Closure 1 re-run (four placements, smallest overlap 18 cells).
+Closure 2 re-run (nine producer pairs, smallest disagreement 35 cells). Closure 4 re-run
+(3,215 walks, 432 collar-compliant, 68 reaching both registers, none computing). Closure 3
+read from the report (the Copy writes at 92 and 93 of 144). The theorem's scope statement
+is accurate and the collar is correctly labelled [bound], not [proven].
+
+**15 Many ants — PASS (numbers read from the reports, not re-run).** 12 of 12 probes,
+11 of 22 visit sequences, 494 cells and about 500 steps against 123, 18 of 18, 0 of 36,
+0 of 512, 4 of 7, 153 of 171 and 162 of 295, and the 1.9 and 6.2 ratios all match
+`report.txt`, `report.txt` (pair read) and `report2.txt`.
+
+**16 The machine lifted — PASS (numbers read from the reports).** 3 cells and 22 steps for
+the two-layer NAND, the 8/12/16/20-step crossings against 10 steps and 7 cells when the
+parity does not suit, 5,794 patterns over 155,173 states, 1,956,360 nodes and 2,578
+patterns, 13,824 mixed-lattice rules with 24 running the drawn gates and 8 that climb,
+14,958 ramps and 400 of them tried, none satisfying both placements.
+
+### Part III
+
+**17 What a tape has to do — PASS.** Framing only; the one number (40 cells per period)
+is the reference-phase read set of chapter 20, which reproduces.
+
+**18 Encoding and reading — FAIL (one sentence, the same one as chapter 4).** "The crossover
+in cells is N = 4, so a merge is cheaper from four bits up." It is cheaper from three bits
+up: 33 against 37.
+
+**19 The destructive read — PASS.** It restates chapters 14 and 10; 389 of 513, 2^(n-1) at
+four inputs = 8 of 65,536, and the 29-state contrast are all correct.
+
+**20 The highway as the one self-restoring tape — PASS.** Re-derived independently:
+38 to 53 distinct cells across the 104 phases, median 44, 23 phases at exactly 40, extent
+normal to the drift 10.000000 at every phase, flip test 40 of 40 at the reference phase and
+41 of 41 and 38 of 38 at two others, control 60 of 60 at each. The "20 lines of code, 0.2 s"
+claim checks: the script runs in under a second.
+
+**21 What the road needs — PASS, two weak points.** The theorem, its three stated
+assumptions, the 1.88 cells per pair, the seven 50 per cent points, the 17.73-cell limit
+with [16.72, 18.30], the 9.4-to-9.6 cross-check and the 415-to-8,000-step recovery all trace
+to the clearance report. *Weak point 1:* the standard deviation of the 1.88 slope is given
+as 0.07 here and 0.065 in chapter 32; the report itself prints both (0.07 in its summary,
+0.065 in its fit table). It is a rounding of the same number, but it is the same quantity
+carrying two values in one paper. *Weak point 2:* "9.4 to 9.6" — the report prints 9.61 for
+the r = 2 limit; I could not find a 9.4 anywhere in the clearance package.
+
+### Part IV
+
+**22 The 29-state machine — PASS.** Thirteen validations pass (9 + 4), the 877-case battery
+reproduces (38/251/588, 188 cases where a wrong reading bites), the eight mutations are all
+caught with the counts the chapter gives (29, 28, 34, 49, 30, 147, 44, 35), and the
+sensitivity figures are in the tables. The 7.4x memoisation speed-up is machine-dependent
+(I measured 7.9x on this box); that is not a discrepancy.
+
+**23 The organ inventory — FAIL.** The count of eighteen, the layer table and the Figure 39
+and 41 delays (0.6, 0.10, 0.14, 0.24, 0.0, 0.8, 0.12, 0.26, 0.27, 0.31) all trace to the
+ledger and the stage-two report. **The discrepancy is the class table.** The chapter's table
+files the state organ (Figure 43) under "cell-level fixed" and the static-dynamic converter
+(Figure 53) under "organ-level schematic". The ledger it cites reclassifies both as
+**hybrid** ("class corrected"; "periphery drawn, interior is two Alternate PP(1) blocks" for
+43; "blocks Stop_i Start_i D_i PP Delay" for 53). The chapter then says "three were opened
+and two changed class, both downwards" — the correction it describes is not applied to its
+own table. Separately, "three of eighteen organs transcribe as printed" counts the
+constructing arm, the crossing organ **and the Figure 12 configuration**, while the next
+sentence calls Figure 12 "a fourth cell-level object ... counted separately". If Figure 12
+is separate, the count is two of eighteen; if it is one of the three, it is not separate.
+The paper needs to pick one convention and apply it in both places.
+
+**24 The arm — PASS.** 44(b) and 44(c) ten cells each, both quiescent for forty steps,
+44(a) recorded unread; the four sub-sequences at steps 3–6, 8–11, 13 and 14–18 with the
+states the chapter lists; the vertical advance 2 of 5 on both forms.
+
+**25 The construction algorithm — PASS.** The four steps and the retreat decode
+1 + 1011 + 1 + 1111 = 1101111111 are transcription and arithmetic, and both check against
+the printed pages as quoted in the stage-two report.
+
+**26 What the construction unit must do — PASS.** 1.0e5 to 3.9e5 dense, 5.7e5 to 3.1e6
+memoised with 3.13e6 best case, 6,329 cells at period 6.34e10 giving 4.0e14 cell-steps and
+4.1 years, the Sobol 0.523/0.554 and 0.195/0.435 and 0.038/0.256, and block size 16 at
+1.82e6 against 1.02e6.
+
+### Part V
+
+**27 The dataset and its family — PASS.** Every count traces: 10,000; 820 with 120 at
+k = 4096; 5,340 corridor runs plus 1,260 controls; 180 shape runs; 80 wall runs; five
+infinite-cloud runs at eight billion steps; 1,278 lag runs of which 973 added; 1,581
+certificates. The external 41,835,387-configuration dataset is correctly flagged as
+unreviewed and used once.
+
+**28 The distribution and the prelude — PASS.** I re-ran `ant10k` from source and recomputed
+from its own CSVs: min 416, q1 4,576, median 9,464, q3 17,992, mean 13,485.846, sd
+13,077.209 (population) and 13,077.863 (sample), p90 29,546.4, p99 63,025.04, max 155,376,
+4,781 above 1e4, 9 above 1e5, and the histogram 192/636/1,333/2,164/2,718/2,120/742/92/3.
+The prelude table reproduces to four decimals at all eight offsets. The "0.32 baseline"
+is the per-run mean, while the pooled baseline at -936 is 0.3333; the chapter's "sits at
+0.32 ... then climbs: 0.333 at 832" mixes the two, and 0.333 at -832 is not above the
+-936 value. That is a wording slip, not a wrong number.
+
+**29 The slope wave and the infinite cloud — PASS.** The 500-run table (medians 288,028 /
+376,012 / 736,268 / 1,195,012 / 3,972,072, maxima as printed) and the infinite-cloud table
+all match the source document the brief names as authoritative. *Wording defect:* "10,088,
+which is the blank-plane onset one detector period earlier than the figure quoted
+elsewhere" — 10,088 is one period **later** than the 9,984 block boundary (9,984 = 96 x 104)
+and later still than 9,977. The number is right; the direction is written backwards.
+
+**30 The extra battery — PASS.** 1,850 runs, about six billion steps, ten tests plus one
+extension, four broken and four held; the corridor 0-to-1 rise between 14 and 28 cells, the
+cage exponent 2.996 falling to 1.965, the median ring wait of 6 steps at every radius to
+530, the Hill index falling to 0.49, 16,440 plus-one events for a pure random walk, and
+90 of 90 certificates.
+
+**31 The bounded active core — PASS.** 0.541 with SE 0.014 and r2 0.897 over 180
+configurations from 229 to 277,566 steps; 0.525 with SE 0.023; the 0.64 ratio and 55 of 60;
+the residual table (0.664, 0.543, 0.632, 0.877, 1.045); the pooled -0.025 with r2 0.001;
+the 7-cell median and 48-cell worst dependency window; 4,989 segments; 3,321/2,466/1,344
+rounds; 53,770 against 131,699 for 15.8 against 43.9 per evaluation.
+
+**32 The lag, the threshold and the certificate — PASS.** The lag table reproduces exactly
+from `report_lag.txt` (841/387/50 runs, medians 13,011,336 / 50,128,520 / 165,050,600, lags
+259,690 / 363,135 / 339,200, the q10 and q90 columns, 0.263/0.274/0.280, mean lag 4,909,649,
+ratio 1.40 [0.96, 1.99], KS 0.078 against 0.083, 638,430 on the first 25 seeds). The
+threshold table, the 17.73 limit, 819 of 820 with seed 7058 named, 0 of 500 and 0 of 270
+with their exact bounds, and 200 of 200 and 50 of 50 withdrawals all trace.
+
+**33 Yesterday's findings under today's conditions — FAIL (one paragraph).** The ten-thousand
+run table, the prelude table, the 500-run table, the pooled fit 0.8043 (SE 0.0284, r2
+0.6165), the solid-block identity, the small-cloud explanation, the 65,536-configuration
+regression (mean 3,797.995, sd 5,652.872, slope 49.971, corr 0.01768, r2 0.000313), Morris
+4,428 (range 4,330 to 4,568, and 4,378 at (-2,-2)), the Sobol 0.0034 with 0.00085 and
+0.00035, and the PCA eigenvalues of 0.25 all reproduce from the archives. The sd point is
+right: 13,077.209 population against 13,077.863 sample, and 13,078 is the sample figure
+rounded. The small-cloud explanation is right: the wave report does say the generator
+ignored its density argument, that the 500 large-cloud runs were rerun after the fix, and
+that section 6.4 was not.
+**The discrepancy:** "Its footprint is 616 cells, 123 of them heading right. AND holds on
+4 of 4 input pairs with **123, 123, 131 and 223 steps to exit**; NOT holds on 2 of 2 with
+**75 and 47**". Those are the arrival counts. Under the paper's own phrase "steps to exit",
+and under chapters 8, 9 and 36, the numbers are 124/124/132/224 and 76/48, which the tape
+verifier reproduces. Chapter 33 silently switches convention and so contradicts three other
+chapters.
+**A claim with no evidence in the record:** "the comparison of 33 archived per-script logs,
+of which 30 come back byte identical ... was run by the check rather than in this chapter.
+It is the only figure in this section that this chapter does not itself carry. [measured, by
+the check]". No archive carries that comparison, so a reader cannot verify it. It should be
+either carried or dropped.
+
+**34 Open problems — PASS.** Each entry matches the state of the chapter it points at; the
+14,958/400, the 0 of 128, the 9-by-9-by-18 bound, and the 11 of 16 loose schedule are all
+as stated elsewhere.
+
+**35 Corrections — PASS.** Every row I could trace does: the 2.996-to-1.965 curve, the
+16,440 random-walk events, 0.5896 against 0.6299 with p = 0.0838, 819 of 820 with seed
+7058, RRLL and RLLR at 10 of 10 with onset 104, 32 to 34 cells on the independent
+implementation, and the residual 0.543 to 1.045.
+
+**36 Reproduction, and the record — FAIL.** Two of its three "checker should do first"
+checks hold; the first one does not, as written, because the archive it names prints the
+arrival counts. The archive table's row "chainlib.py, verify.py, analysis1-3.py, gates4.py
+| the chain, the design space, the entry-cell map | 1a2756c1dce341dc" names a message with
+no attachments. And the engines section names `ant.c` as being in the version 3 zip, where
+it is `antx.c`.
+
+## Every reproduction block that does not resolve
+
+This is the list that matters most, because it is the difference between a paper that can be
+checked and one that only says it can.
+
+| chapter | what it names | what is actually there |
+|---|---|---|
+| 9 | "the attachments of those three messages" (1a27527d48f4da59, 1a27528ed06d0756, 1a2756c1dce341dc) | all three messages have zero attachments; `chainlib.py`, `verify.py`, `analysis1-3.py`, `gates4.py` are absent from the whole record |
+| 8 | 1a274e9d69ae90f8 and 1a274f1398d92e78 for the Copy error and correction | both have zero attachments; the figures are in the email bodies only |
+| 7 | "`ant.c` in the version 3 zip" | the v3 zip has `src/antx.c` and `src/antsim.c`; `ant.c` is in the battery package |
+| 36 | the archive table row for the chain (same message as chapter 9) | as above |
+| 11 | `cross_package.zip` | not self-contained: `cross.py` needs `lab.py`, which is not in it, and hardcodes `/downloads/work/cross/fig7.json` |
+
+Every other block resolves: I fetched all 53 cited messages and checked each named archive
+against its attachment list.
+
+## Wrong in a way no chapter owns
+
+1. **Two exit-step conventions, one paper.** 124/124/132/224 and 76/48 (chapters 8, 9, 36)
+   against 123/123/131/223 and 75/47 (chapter 33). Both are defensible counts; the paper
+   never says which it uses. Fix: state the convention once, in chapter 7's conventions
+   list, and make the archive print both numbers.
+2. **The word "crossover" is wrong in two places** (chapters 4 and 18): N = 3, not N = 4.
+3. **The 1.88 standard deviation carries two values** (0.07 in chapter 21, 0.065 in
+   chapter 32).
+4. **"Figure 12 counted separately" is contradicted by the count that includes it**
+   (chapter 23).
+5. **The organ class table contradicts the ledger it cites** (chapter 23).
+6. **The 496/516 sentence fuses two counts** (chapter 5), and the 13 December report it came
+   from does the same.
+7. **"One detector period earlier"** in chapter 29 should be "later".
+8. **The baseline 0.32 against the pooled 0.3333** in chapter 28 is a per-run mean quoted
+   as a pooled rate.
+
+## Places where the claim is stronger than the evidence
+
+- **Chapter 33, the 33-log comparison**: a measured claim whose evidence is not in any
+  archive ("by the check").
+- **Chapter 21, "9.4 to 9.6 cells"**: the package prints 9.61 only. The range looks like two
+  fits, one of which I could not find.
+- **Chapter 8's 124/124/132/224** is right, but the paper presents it as confirmed by the
+  gate report, which prints the other count. The claim survives; the support cited for it
+  does not.
+- **Chapter 5's "There is no 3D highway"** is a statement over 576 rules at 100,000 steps
+  and is properly scoped in chapter 6's table ("none in 576 rules"), but the bare sentence
+  in chapter 5 reads wider than the run.
+- **Chapter 4's "no cell can be read twice at any k"** is [proven] for the cyclic rule space
+  and the proof is sound, but the chapter's own k = 5 space is sampled (20,000 of
+  3,200,000), which it says. No overclaim there; noted because the two statements sit in the
+  same chapter and a reader can conflate them.
+
+## What was re-run and what was read
+
+Re-run on this machine: `run_all.py` (gates), `chain_verify.py`, `verify_orbit.py`,
+`validate.py`, `validate2.py`, the three vn29 batteries, `growth_table.py`, `fig12.py`,
+`tape/verify.py`, `tape/measure.py` (K = 4 and 5), `tape/returns.py`, `cross/verify_cross.py`,
+`machine.py` (k = 2, 3, 4), `machine_measure.py`, `program.py`, `obstruction.py`,
+`collared_and.py`, the colour census and its report, `ant10k` from source with the
+statistics recomputed from its CSVs, the reference-dataset regression, and an independent
+Langton's-ant implementation written for this check.
+
+Re-derived from archived JSON/CSV/logs without re-running: the 3D census and 4D sample, the
+dimension sweep and its fits, the lag campaign, the certificate study, the extra battery, the
+clearance campaign, the multi-ant and 3D-stack packages.
+
+Read only: the cross-country material in chapter 15 and 16 that was already printed in the
+reports, the Figure 39 and 41 page readings, and the external 41.8-million dataset.
+
+## The one thing I would fix first
+
+The reproduction blocks. Every number I checked is either right or wrong in a way a script
+settles in seconds; but a reader who follows chapter 9's block finds an empty message, and a
+reader who follows chapter 36's first check gets a number the paper calls wrong. Fix those
+five blocks and the paper becomes checkable end to end, which is the claim it makes for
+itself.

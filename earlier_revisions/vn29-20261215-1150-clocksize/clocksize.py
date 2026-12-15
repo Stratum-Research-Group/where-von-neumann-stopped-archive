@@ -1,0 +1,103 @@
+"""Pick a clock size and watch the counter's output follow it.
+
+    python3 clocksize.py <w> <h> [gcol]
+    python3 clocksize.py --boundary
+
+Prints the perimeter, the period (perimeter + 1), the d pulses with their gaps, whether the
+gaps equal the period, and whether the size clears the turn-off inequality P >= L_ret + gcol + 9.
+
+Layout: the block (PP(1)) sits at rows 0-3, columns 0-13. The clock loop sits below it with its
+top row at row 10, its confluent at the top-right corner, and its b- output to the right of that
+corner. The output runs right along row 10 to column gcol, then up column gcol to the gate's
+lower input at (3,gcol). The gate is at (2,gcol) and d is its output at (2,gcol+1).
+"""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vn29 import Grid, T, C, U, DIR_RIGHT, DIR_UP, DIR_DOWN, DIR_LEFT
+import pp1
+
+R, UP, DN, L = DIR_RIGHT, DIR_UP, DIR_DOWN, DIR_LEFT
+ROW0 = 10
+
+def clock(w, h):
+    order = []
+    for c in range(w): order.append((ROW0, c))
+    for r in range(1, h): order.append((ROW0 + r, w - 1))
+    for c in range(w - 2, -1, -1): order.append((ROW0 + h - 1, c))
+    for r in range(h - 2, 0, -1): order.append((ROW0 + r, 0))
+    order = order[w - 1:] + order[:w - 1]
+    cells = {}
+    for i, pos in enumerate(order):
+        nxt = order[(i + 1) % len(order)]
+        d = (R if nxt[1] - pos[1] == 1 else L if nxt[1] - pos[1] == -1
+             else DN if nxt[0] - pos[0] == 1 else UP)
+        cells[pos] = C(0, 0) if i == 0 else T(0, d, 0)
+    cells[(ROW0 + 1, -1)] = T(0, R, 0)
+    cells[(ROW0, w)] = T(0, R, 0)
+    return cells
+
+def build(w, h, gcol):
+    c = {}
+    c.update(pp1.build(0))
+    c.update(clock(w, h))
+    for col in range(14, gcol):
+        c[(2, col)] = T(0, R, 0)
+    c[(2, gcol)] = C(0, 0)
+    c[(2, gcol + 1)] = T(0, R, 0)
+    for col in range(w + 1, gcol):
+        c[(ROW0, col)] = T(0, R, 0)
+    c[(ROW0, gcol)] = T(0, UP, 0)
+    for r in range(ROW0 - 1, 3, -1):
+        c[(r, gcol)] = T(0, UP, 0)
+    c[(3, gcol)] = T(0, UP, 0)
+    return c
+
+def run(w, h, gcol, steps=600, stop_at=None):
+    g = Grid(build(w, h, gcol))
+    d = []
+    for t in range(steps):
+        g.set(2, -1, T(0, R, 1) if t == 0 else T(0, R, 0))
+        g.set(0, -1, T(0, R, 1) if (stop_at is not None and t == stop_at) else T(0, R, 0))
+        g.set(ROW0 + 1, -1, T(0, R, 1) if t == 0 else T(0, R, 0))
+        if pp1.excited(g.get(2, gcol + 1)): d.append(t)
+        g.step()
+    return d
+
+def main(argv):
+    if "--boundary" in argv:
+        print("the turn-off boundary: a single step either side of it changes the pulse count")
+        for stop in (109, 110):
+            d = run(15, 4, 20, steps=260, stop_at=stop)
+            print("  stop at t=%d   d pulses %s   count %d" % (stop, d[:6], len(d)))
+        a = run(15, 4, 20, steps=260, stop_at=109)
+        b = run(15, 4, 20, steps=260, stop_at=110)
+        ok = (len(a) == 3 and len(b) == 4)
+        print("  3 pulses against 4: %s" % ("YES" if ok else "NO"))
+        print("RESULT: %s" % ("PASS" if ok else "FAIL"))
+        return 0 if ok else 1
+    nums = [a for a in argv[1:] if not a.startswith("-")]
+    if len(nums) < 2:
+        print(__doc__)
+        return 2
+    w, h = int(nums[0]), int(nums[1])
+    gcol = int(nums[2]) if len(nums) > 2 else max(20, w + 5)
+    per = 2 * (w + h) - 4
+    period = per + 1
+    d = run(w, h, gcol, steps=4 * period + 200)
+    gaps = sorted(set(b - a for a, b in zip(d, d[1:])))
+    lret = 25
+    need = lret + gcol + 9
+    print("clock %dx%d   gate column %d" % (w, h, gcol))
+    print("  perimeter %d, period %d" % (per, period))
+    print("  d pulses %s" % d[:8])
+    print("  %d pulses, gaps %s" % (len(d), gaps))
+    follows = (gaps == [period])
+    print("  d follows the period: %s" % ("YES" if follows else "NO"))
+    print("  turn-off inequality (information, not part of PASS): needs period >= %d, is %d -> %s"
+          % (need, period, "clears it" if period >= need else "short by %d" % (need - period)))
+    ok = follows
+    print("RESULT: %s" % ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

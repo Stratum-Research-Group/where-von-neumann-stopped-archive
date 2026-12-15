@@ -1,0 +1,28 @@
+Index: open items, 15 December 2026
+
+Scope: the paper's figure programme, chapters 23 and 24, and the stage-two package. Status as
+the stage-two package leaves it (14 December, 23:22), with the two later packages named where
+they close a row. "His" means it needs your machine or your page images. "Ours" means it runs
+or reads here.
+
+ #   item                                                    side   reason
+ 1   Fig 46 stage (c), the special pulse into A1 and B1      his    3 of 5 at the defaults; tiers 3 and 4 of probe 01
+ 2   Fig 46 stage (b), both feeds swept jointly              his    tier 4, 6,162,000 runs, about three hours
+ 3   Fig 42(a) crossing organ run as an organ                his    seconds of compute; your copy of the package is the authority
+ 4   Fig 42(a) quiescent predecessor state                   ours   the book prints the organ mid-operation; that is design, not compute
+ 5   Fig 47 retreat (c), (d), (e)                            ours   3, 4 and 3 of 5 with the corrected 3+2 head; a drive search here
+ 6   Fig 44(a) head form                                     ours   unread at 600 dpi, the label overlaps the cell; needs a 1200 dpi read
+ 7   Figs 49 and 50, the arm's starting stimulus             ours   not transcribed yet; the stimulus sequence is on those pages
+ 8   Pulser (15, 16) and periodic pulsers (17-20)            his    parametric: k and u are not chosen, and choosing them is the run
+ 9   Discriminator (25) and coded channel (27-30)            ours   not transcribed; the run follows once they are
+10   The construction unit CU at cell level                  ours   the book has no cell-level layout for it; design under the ledger's rule
+11   Time doubling for the memoising stepper                 ours   needed before any constructor-scale run; the dense stepper is the oracle
+12   A constructor-scale run                                 his    4.0e14 cell-steps, 4.1 years at the measured rate
+13   Every package script hardcodes /downloads/vn/code       ours   an absolute import path; a --pkg flag or a relative import fixes it
+14   run_all.sh                                              ours   named in the package list, not in the archive; no single command reproduces the set
+
+Closed since the package, so the rows above do not carry them:
+
+  Fig 46 frame (b), 5 of 5, tier 2 at the defaults                results/probe01_tier2.txt
+  Triple-return counter, package of 15 December 15:00
+  Decoder and recogniser, package of 15 December 16:22

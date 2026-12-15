@@ -1,0 +1,96 @@
+CONSTRUCTOR BRIEF: A THREE-STAGE COUNTER ON VON NEUMANN'S 29-STATE CELLULAR AUTOMATON
+
+Prepared 2026-12-15 for an external model with no access to the history behind it.
+
+The package this brief travels with contains vn29.py, the simulator, and pp1.py, the PP(1) pulser block. chain3.py is the chain under development and routing_design.txt is the working document this brief summarises; both are attached to the email carrying this brief. Sections U to X of that document carry the geometry, the measurements and the rules in their original form, and section 7 below says what in it is not settled.
+
+1. THE PROBLEM
+
+We are transcribing von Neumann's 29-state universal constructor, and separately its counter, onto a grid of ordinary transmission cells and confluent cells. The transcription is not a drawing exercise: every organ has to be placed so that its pulses arrive in the right order, and the timing is the whole difficulty. The immediate goal is a three-stage counter. Three pulser blocks stand in series, each clock pulse arms exactly one further block, each block is cleared after the next stage has consumed its output, and the machine runs more than one cycle without losing or duplicating a count. What exists today arms correctly and never clears, so it is a register rather than a counter.
+
+2. THE CELL MODEL AND THE SIMULATOR
+
+The automaton has 29 states. Two of them matter here. A transmission cell carries an excitation and a direction: it holds a level and, when excited, feeds only the cells it points at. A confluent cell is a four-state machine with no direction. When it is excited it emits into every orthogonally adjacent transmission cell that does not point at it. That asymmetry is the single most important fact in the model. A wire feeds only the cells it faces, while a confluent feeds everything around it that does not face it. It is why a pulse can leave a closed loop only from a cell beside a confluent, and why a confluent placed next to a wire fires into places the wire would not.
+
+Because a confluent emits into all its non-facing neighbours, a confluent with two inputs is a conjunction: it fires only when both inputs are excited in the same step. Two consequences govern everything below. A gate confluent with one input missing is not a blocked gate but a repeater, firing on the remaining input every time it arrives, so a half-wired gate looks like a working gate and passes what it should stop. And a confluent fed by a special state is killed rather than switched, so an organ whose external terminal is special cannot be spliced into an ordinary path; the special states run one way only and there is no reverse converter.
+
+Timing is counted in steps, one step per cell along a wire and one step through a confluent. An output cell left dangling is not inert: it fires into empty space and builds cells there, and what it builds can feed back into the circuit. Every lead therefore needs a terminator that absorbs, not one that merely ends.
+
+vn29.py is the simulator and pp1.py is the pulser block, both in the package; pp1.build(column) returns the 49-cell block placed at that column. chain3.py is the file under development.
+
+3. THE GEOMETRY AS BUILT
+
+The clock is a closed loop of ordinary transmission cells with one confluent, driven by an entry cell pulsed at t = 0. Its period is its perimeter plus one. The three blocks are PP(1) transcriptions of 49 cells each, occupying rows 0 to 3. One tap confluent at (5,15) splits each clock pulse three ways: left along row 5 to column -1 and up into B1's a+, up column 15 into gate_2's input 2 at (3,15), and right along row 5 to column 36 and up into gate_3's input 2 at (3,36). Each gate sits at row 2 and takes its first input from the previous block's b along row 2.
+
+The constants:
+
+  Clock rectangle 26 by 4 at gate column 15; confluent at column 14; loop extending left to column -11; output at (10,15); perimeter 56; period 57.
+  GATE2 = 15, B2C = 21, GATE3 = 36, B3C = 42.
+  B1 at columns 0 to 13, B2 at 21 to 34, B3 at 42 to 55.
+  Local gate offset 15 at every stage: GATE2 less B1's right edge plus one is 15, and GATE3 less B2C is 15.
+  Stage spacing 6: B2C less GATE2 is 6, and B3C less GATE3 is 6.
+  Clock pulses at (10,15) at t = 29, 86, 143, 200.
+  B1 arms at 74, B2 at 121, B3 at 199.
+  Guard band: rows -1 and 4 empty around every block; returns run on row -2 or on row 5 and below.
+
+Gate column 15 is the smallest that works, and both limits were found by measurement. At 11 the gate lands on the block's own row-2 cells, and at 14 the up-column lands on the clock's right edge, which is the confluent. Both produce zero output.
+
+4. THE MEASURED RESULTS
+
+These are readings from runs, kept separate from the claims in section 6.
+
+The armed set, sampled once per step and reported at each clock pulse, reads zero armed at pulse 1, one at pulse 2, two at pulse 3, three at pulse 4, and holds at three thereafter. Each pulse therefore arms exactly one further block, and the machine remembers: the state after N pulses differs from the state after N-1 and stays different.
+
+The slack at each consuming gate's first input, measured against pulse 2, is +19 steps at gate_2 (2,14) and -7 steps at gate_3 (2,35). Slack is the gate's pulse arrival minus the previous stage's arming step. The negative figure at stage 3 is why B3 waits for pulse 3 rather than taking pulse 2. It is the thinnest number in the chain: three cells the other way and B3 catches pulse 2, running the whole chain one pulse ahead.
+
+A single stage was run past its first cycle. Stopped and allowed to run on, it clears to quiescence and re-arms. That is the only evidence that clearing works at all, and it is at one stage.
+
+Measured on the clock alone: d pulses at 39, 96, 153, 210, 267, gaps 57, d following the period. The return wire as built measures L_ret = 23 against 23 derived.
+
+The turn-off margin was measured to the single step by physically lengthening the return wire: ten extra steps hold one pulse, eleven flip it to two. The height term was confirmed at a height it was never fitted to, and the equation was checked at the switch itself: 21x4 at gate column 15 with a period of 47 emits one pulse while 20x4 with a period of 45 emits two, and 19x6 emits one at 47 while 18x6 emits two at 45.
+
+5. CONSTRUCTION RULES ESTABLISHED TODAY
+
+Each of these came out of a failure. They are the ones a model without this history will break first.
+
+The turn-off margin equation. With loop width w, height h, gate column gcol and delta = gcol - w, the period is P = 2w + 2h - 3, the return path is Lret = gcol + 8, the requirement is Need = 2*gcol + 17, and the margin is
+
+  margin = 2h - 2*delta - 20
+
+The 2w cancels, so width buys nothing: P and Need have the same slope in w, and growing the loop can never close a gap. At h = 4 the requirement is delta <= -7. The equation was verified to the single step and confirmed at a second height, which makes it a law for sizing, so sizing is arithmetic. The failure that produced it: two clocks were sized by growing the width, a 34x4 at period 73 and a 44x4 at period 93, and neither could ever clear because the return path grows with the gate column. Both were carried as designs, one of them with a stated margin of ten cells, before the algebra showed the margin was negative.
+
+A number measured in one geometry is not valid in another. Three clock sizes were withdrawn for exactly this: 25x4 at period 55, 34x4 at period 73 and 44x4 at period 93. Each had been justified with a return path of 25, which is the value belonging to gate column 20 and its own return route. At gate column 39 the real return path is 47, and at 49 it is 57, so the requirements were 95 and 115 against periods of 73 and 93. The arithmetic was never wrong; the failure was carrying a measured constant across a change of geometry without re-deriving what it measures.
+
+The guard band. Keep row -1 and row 4 empty as a one-cell band above and below every PP(1) block, and route returns on row -2 or on row 5 and below. PP(1) has C00 confluents on row 0 at columns 2, 4, 6, 8, 10 and 12, and on row 3 at columns 1, 3, 5, 7 and 9. A return wire routed on row -1 makes the row-0 confluents fire upward into it during a stop, and that feedback storm corrupts G3 to S_11. With the band, a- receives the single pulse it should and G3 stays at C00. This is the mechanical reason Figure 24 draws hatched unexcitable bands above and below its blocks; the figure was right and the routing was wrong to run tight.
+
+A block must not be stopped by the gate that armed it, so gates = blocks + 1. gate_k arms block_k and gate_k+1 stops block_k, which leaves the last block's stop needing a gate with no block of its own. The failure: with each stage stopping itself, B1 armed at 74, B2 armed at 122 and then cleared itself, and B3 never armed at all. B2's b is the input gate_3 needs, so stopping B2 from gate_2 kills the signal before the next stage can read it.
+
+A geometry change is probed segment by segment, not read backwards from the output. The failure: a mirrored loop was written out explicitly, with the confluent corner, the entry row and the output direction all correct, and it came out 33 cells long against a perimeter of 34, because the travel order listed the right edge from row h-2 up to row 1 and never added row 0. One cell missing from a closed loop is not a loop, and the result read as a dead loop rather than as a wiring omission. When the output is wrong, check each segment forward from the entry; do not reason backwards from the missing pulses.
+
+6. OPEN ITEMS
+
+Each is stated with a pass condition and without a method. The method is the work.
+
+The fork cost at a gate output that must drive two destinations. gate_3 has one output and two jobs, arming B3 and stopping B2, so the wire forks after the gate. A fork on a transmission line is a confluent, which costs a step, and that step lands on the margin the rest of the design has been spending. Pass condition: the step cost of the fork is measured on its own before it is used in any timing budget, and is stated against the margin the stage has left.
+
+The downstream stop wiring, with gate_3 stopping B2 and gate_4 stopping B3. Pass condition: with the stops wired, each block that is stopped returns to quiescence with its G3 left at C00, no block's b is cut before the next stage's gate has read it, and the armed set over the cycle is unchanged from the table in section 4.
+
+The armed set over two full cycles at three stages. Pass condition: over two consecutive cycles the armed set reads zero, one, two, three, returns to zero, and repeats to three, with each stage arming on the same pulse index in both cycles.
+
+7. WHAT IS NOT CLAIMED
+
+The armed-set table is not a counter. It shows one stage per pulse and it shows memory, and it saturates at three because nothing clears. Clearing is unbuilt at three stages.
+
+The clearing result is one stage and one cycle. It is not evidence that a three-stage chain clears.
+
+d is a pulse per clock period while a block is armed. It is not a readable number, and no claim is made that it can be read out.
+
+The fork cost and the downstream stop wiring are not measured. Nothing here should be read as saying they are cheap or free.
+
+The geometry is not claimed uniform beyond three stages. The construction rule is uniform, and a fourth stage at the same local offset is not built.
+
+No number in this brief transfers to a different geometry. Every one of them is a reading from the layout in section 3.
+
+This is not von Neumann's own configuration. It is a transcription of the counter's behaviour on his cell model, with a clock and a routing of our own.
+
+The margin equation is a law only over the range measured: heights 4 and 6, gate columns 15 and 19, with the switch checked at 21x4, 20x4, 19x6 and 18x6.

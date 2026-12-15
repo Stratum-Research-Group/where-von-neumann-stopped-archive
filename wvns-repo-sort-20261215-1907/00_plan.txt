@@ -1,0 +1,79 @@
+wvns-repo-sort - plan
+Where Von Neumann Stopped: sort and order plan
+2026-12-15
+
+WHAT THE REPOSITORY IS NOW
+Measured at HEAD of the public repo, cloned 2026-12-15 18:57 SAST. 1,740 tracked
+entries (1,739 files plus one symlink), 562,362,213 bytes, five commits, all made
+between 18:49:35 and 18:51:32 SAST today. A clone costs 432.38 MiB.
+
+  data/       13 files   213,908,618 B   38.0%   ten .k6pack.xz, two sha256 manifests, README
+  0_Sort/    297 files   158,590,839 B   28.2%   144 zips, 10 .zip.bin, correspondence, earlier revisions
+  tests/   1,187 files    90,493,964 B   16.1%   two suites; 86,440,321 B of that is committed run output
+  assets/     90 files    65,463,450 B   11.6%   36 chapter banners and 7 logos, each as .jpg and .png
+  paper/      75 files    19,114,812 B    3.4%   clean source, a second copy of the PDF, paper/figs
+  root         4 files     8,994,027 B    1.6%   README.md, the paper .md, the .pdf, .gitignore
+  figs/       72 files     5,718,359 B    1.0%   byte-identical to paper/figs
+  scripts/     2 files        78,144 B
+
+148 groups of byte-identical files hold 20,993,297 redundant bytes.
+
+THE TARGET
+One copy of everything that matters, one place for the paper, the archive separated
+from the working tree. 1,615 entries, 490,948,407 bytes, 12.7% smaller (71,416,982 B deleted,
+3,176 B of additions). The layout is written out in 04_layout.txt and produced by 02_sort.sh.
+
+DECISIONS THAT ARE YOURS
+
+1. Which copy of the paper is canonical.
+   Recommend: paper/where-von-neumann-stopped.md, the 317,687-byte clean source
+   (sha256 fea582baa5915d05...). The other, the 323,473-byte root file, becomes
+   paper/where-von-neumann-stopped.illustrated.md, a generated variant.
+   Reason: the shipped PDF is built from the clean file - it contains 21 figure
+   slots and no chapter banners - so the clean file is the one the artifact already
+   derives from; it carries no asset paths, so it renders the same on GitHub, in a
+   build, and in an editor; and the illustrated file reproduces from it exactly:
+   37 inserted image blocks, 111 added lines, 0 removed, byte-for-byte identical
+   output (sha256 396b557b...), by scripts/build_illustrated.py, which ships in
+   this zip.
+   The counter-evidence: the clean file's timestamped name is what a build step
+   writes. If you write in the root file, the derivation runs the other way and
+   the same script runs backwards. Nothing in the repo records which you do.
+
+2. Whether archive/ (today 0_Sort/) stays in the repository.
+   Recommend: out of the repository, into its own repository or a Release asset. 158,590,839
+   bytes, 28.2% of the tree, is correspondence and old snapshots. 127 of its 148
+   zips hold files that exist nowhere else in the repo, so this is unique material,
+   not redundancy; it should be kept, just not in what a reader clones. A branch
+   inside the same repo does not help - a branch is still history and every clone
+   still fetches it. Commands are in 03_history.txt.
+
+3. Whether data/ stays in git.
+   Recommend: yes, unchanged. 213,908,618 bytes, 38.0%, the largest block. Ten
+   files at about 21 MB each sit well under GitHub's 100 MB per-file limit, and
+   data/k6_100M_compressed/README.md plus the tests verify against
+   chunks_000_499.sha256, which only works from a plain clone. Moving it to a
+   Release or Zenodo breaks that check and the reproduction commands.
+
+4. Whether the PNG banners and logos stay.
+   Recommend: delete them. 56,466,360 bytes: 36 chapter banners at 45,115,444 B,
+   7 logo PNGs at 8,847,646 B, and two duplicate logo PNGs at 2,503,270 B. No
+   Markdown in the repo references a .png; each PNG is the same 1376x768 render as
+   its .jpg sibling; scripts/build_logos.py regenerates both from code.
+
+ALSO YOURS, SMALLER
+  - No LICENSE file. Nothing in the repo grants anyone a right to use it, which
+    reads as all rights reserved by default. That may be what you want; it should
+    be a choice.
+  - 86,440,321 B of committed run output under tests/ (181 .jsonl, 92 .csv). The
+    plan keeps it, because it is the evidence the paper cites. If clone size
+    matters more than having the outputs in-tree, that is the next block to move.
+
+ONE FINDING THE SORT DOES NOT FIX
+The shipped where-von-neumann-stopped.pdf has no figure plates. Its 80 pages carry
+21 broken-image placeholders, one 16x16 JPEG object repeated 21 times, and 8.65 MB
+of embedded fonts. It was built with wkhtmltopdf 0.12.6, which refuses local file
+access unless told otherwise. The same clean source rebuilt with
+--enable-local-file-access gives 21 plates at full resolution in 40 pages at 4.1 MB.
+Rebuild before or after the sort, but the file currently in the repo is not the
+paper it claims to be. The build command is in README.template.md.

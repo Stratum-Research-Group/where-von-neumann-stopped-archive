@@ -1,0 +1,420 @@
+LANGTON'S ANT, LARGE-OBJECT ONSETS: THE SLOPE AT 100 RUNS PER SIZE, AND THE INFINITE CLOUD
+Generated 2026-12-13 ~16:00 SAST. Replaces the 12-to-24-run slopes quoted earlier today.
+
+==============================================================================
+1. RULE, DETECTOR AND CONVENTIONS
+==============================================================================
+RULE
+  White cell: turn right, flip to black, step forward.
+  Black cell: turn left, flip to white, step forward.
+  Headings 0..3 = N,E,S,W; white does d=(d+1)&3, black does d=(d-1)&3. Same as
+  sweep4.py, big.py, huge.py and every other script in this programme.
+
+HIGHWAY DETECTOR (the specified one)
+  Keep the last 7*104 = 728 positions. Every 104 steps, compare the most recent
+  104 positions with the 104 before them: they must agree to a constant nonzero
+  drift, and the same drift must hold for 6 consecutive period pairs. A pair that
+  repeats with zero drift does not count, and a pair that repeats with a different
+  drift breaks the run of 6.
+  Onset is reported as the first step of the second block of the first consistent
+  pair. That is the pilot's convention, so these onsets are directly comparable
+  with every number in the earlier txts. The detector reports about one period
+  (104 steps) after the road physically starts, identically in every run, so the
+  offset cannot move a slope. Checked below: the solid-block identity reproduces
+  at 10,088, which is 9,984 + 104.
+  A run that never triggers inside the step cap is reported as censored. There
+  were none.
+
+==============================================================================
+2. WHAT WAS RUN
+==============================================================================
+  100 runs at each of five sizes: k = 384, 512, 768, 1024, 2048 (box half-width,
+  in cells). 500 runs, 0 censored, 0 wall hits.
+
+  k=384 was added to the four requested sizes on purpose. The disputed dip was
+  between 296k and 525k cells, which is the k=384 to k=512 step. Without k=384
+  the dip cannot be tested at all.
+
+  Each cloud: density 0.5, every cell in [-k,k]^2 black with probability 1/2,
+  independent. Ant starts at the centre (0,0). Cells outside the box are white
+  and there is no outer wall, exactly as in sweep4.py and huge.py.
+  Seed for (k, run r) = 1000000 + 100*k + r, so any single run is reproducible
+  on its own.
+  Step cap 200,000,000. The largest onset observed is 24,024,208, so no onset is a
+  censoring bound and no threshold below is a bound either.
+  Written in C. The whole 500-run sweep takes 11 s on one core, about 90 million
+  ant steps per second.
+
+==============================================================================
+3. VALIDATION (four checks, all passed)
+==============================================================================
+  (a) C against the pilot's Python detector, same cloud, 5 runs.
+      Python wrote the cloud with random.Random(seed) exactly as sweep4.py does;
+      C read that cell list and ran it. On all 5 runs the C onset equals the
+      Python onset exactly, and so do the step count, the escape flag and the
+      maximum distance from the origin.
+        seed 11  onset 37856   seed 12  onset 18616   seed 13  onset 16432
+        seed 14  onset 22984   seed 15  onset  6656
+      The C detector also reproduces the pilot's single-pair detector, which is
+      run in parallel on every run; the two agree on 497 of 500 runs (see 5.4).
+
+  (b) The solid-block identity. A solid black block highways at a fixed step
+      whatever its size, because the ant never reaches the edge first.
+        k=500  onset 10088, 800 cells flipped, max distance 31
+        k=600  onset 10088, 800 cells flipped
+        k=1000 onset 10088, 800 cells flipped
+        solid white block, k=500: onset 10088, 800 cells flipped
+      The 800-cell footprint is the number reported earlier for the infinite
+      black plane. 10,088 = 9,984 + 104, i.e. the same event one detector period
+      later. The black-white / left-right symmetry holds to the step.
+
+  (c) The infinite plane, run through the hashing machinery rather than a grid.
+        all black: onset 10088, footprint 800
+        all white: onset 10088, footprint 800
+      Same numbers as (b), so the coordinate-hash path agrees with the array path.
+
+  (d) A cross-check against this morning's 10,000-run study, which drew k from 8
+      to 32 and found a median onset of 9,464. Section 6.4 reruns k=8, 16 and 32
+      at 100 runs each and brackets that number at 4,472, 8,528 and 13,208.
+
+  A bug was found and fixed by these checks. The finite cloud generator ignored
+  its density argument and always built a 50% cloud, which the solid-block test
+  exposed immediately. The 500 runs in this report were all rerun after the fix.
+
+==============================================================================
+4. JOB 1, PART ONE: THE ONSET DISTRIBUTION AT EACH SIZE
+==============================================================================
+  100 runs per size. 'cells' is the mean black-cell count of the starting cloud.
+
+  k      cells      min       q1     median       q3      p90      p99       max
+  --------------------------------------------------------------------------
+   384   295719     50856   145964     288028   499408   804169  1213968   1448408
+   512   525356     58864   245934     376012   579774   969456  1417482   1506440
+   768  1181237    105560   399776     736268  1302184  1969281  3468591   3889080
+  1024  2099277    161200   741962    1195012  1680978  2631761  4709289   8679736
+  2048  8392590    671840  2482272    3972072  6148428  8887663 15615052  24024208
+
+  Median with a 95% bootstrap interval on the median (10,000 resamples):
+    k= 384  median    288028   [   197808,    340600]
+    k= 512  median    376012   [   323960,    465088]
+    k= 768  median    736268   [   611468,    838448]
+    k=1024  median   1195012   [  1048736,   1304472]
+    k=2048  median   3972072   [  3127696,   4867668]
+
+  Fraction of runs above a threshold:
+    k      >1e5   >1e6   >1e7
+     384     91      4      0
+     512     93      8      0
+     768    100     34      0
+    1024    100     62      0
+    2048    100     98      8
+
+  The spread is wide at every size and it does not narrow with size. At k=2048 the
+  quartiles are 0.63 and 1.56 times the median, p90 is 2.25 times, and the single
+  largest run is 6.05 times the median. Any comparison built on one run per
+  condition is therefore worthless at this scale, which is the whole reason the
+  earlier slopes wobbled.
+
+==============================================================================
+5. JOB 1, PART TWO: THE SLOPES, AND THE VERDICT ON THE WAVE
+==============================================================================
+5.1 Local log-log slopes at 100 runs per size, with 95% bootstrap intervals
+
+    step              now                    pilot (8 to 24 runs)
+    --------------------------------------------------------------
+     384 ->  512   +0.478  [+0.061, +1.149]      -0.15
+     512 ->  768   +0.835  [+0.508, +1.102]      +1.16
+     768 -> 1024   +0.840  [+0.478, +1.204]      +1.51
+    1024 -> 2048   +0.854  [+0.672, +1.058]      +0.24
+
+  Pooled fit over all 500 runs: onset = 9.8 * cells^0.804, slope 0.804 +/- 0.028, r2 0.617.
+
+5.2 THE ANSWER: THE DIP IS DEAD
+
+  The dip was the step from 296k cells to 525k cells. At 100 runs per size that
+  step reads +0.478, with a 95% interval of [+0.061, +1.149]. The pilot read -0.15.
+  It does not reproduce, and it does not even reproduce with the right sign.
+
+  The spikes do not reproduce either. The pilot had 1.16 for 525k to 1.18M cells
+  and 1.51 for 1.18M to 2.10M cells; at 100 runs those two steps read +0.835
+  [+0.508, +1.102] and +0.840 [+0.478, +1.204]. Its 1.42 step, 132k to 296k, sits
+  below the range measured here, as do its 0.80 and 0.68 steps.
+  Nor does the low reading at the top: the pilot had 0.24 for 2.1M to 8.4M cells,
+  and that step now reads +0.854 [+0.672, +1.058].
+
+  All four slopes lie between 0.48 and 0.85. Every pair of them has overlapping
+  intervals, so no two consecutive slopes are distinguishable from each other.
+  The whole range spanned by the four, 0.37, is smaller than the interval on the
+  first one alone. There is no low band, no high band, no period and no
+  oscillation. The sequence 0.28, 0.27, 0.80, 0.68, 0.53, 1.42, -0.15, 1.16, 1.51,
+  0.24 was ten medians each estimated from 8 to 24 runs of a distribution whose
+  p90 is more than twice its median, and the wiggle is what that produces.
+
+5.3 Where the pilot's wiggle came from
+
+  Same sizes, pilot median against the 100-run median:
+    cells      pilot median   100-run median   ratio
+      295719        413036          288028    0.70
+      525356        378924          376012    0.99
+     1181237        966784          736268    0.76
+     2099277       2305524         1195012    0.52
+     8392590       3200000         3972072    1.24
+
+  The 8.4M-cell pilot median of 3.2M is not a printed number from the earlier run.
+  It is the value implied by the quoted 0.24 slope out of the 2.10M median, and it
+  was described as approximate when it was quoted.
+
+  The pilot's medians are off by up to a factor of 1.9, in a direction that
+  alternates from size to size. Alternating errors in the medians are alternating
+  errors in the slopes, which is exactly the pattern that was read as a wave.
+
+5.4 The 6-pair rule versus the pilot's 1-pair rule
+
+  On 497 of 500 runs the two detectors report the identical onset, so the extra
+  confirmation costs nothing in accuracy. On the other 3 the pilot's single-pair
+  test fired early on a coincidence:
+    k=384 seed=1038417: single pair 785408, six pairs 1211600, early by 426192 steps
+    k=384 seed=1038448: single pair 716456, six pairs 1013792, early by 297336 steps
+    k=2048 seed=1204828: single pair 7787624, six pairs 7814040, early by 26416 steps
+  One in 167 runs is a false positive under the 1-pair rule, and the false
+  positives are early, which biases onsets down. At 8 to 24 runs per size that
+  bias lands unevenly across sizes. The 6-pair rule removes it.
+
+==============================================================================
+6. WHAT THE ONSET ACTUALLY MEASURES (the finding that explains the slopes)
+==============================================================================
+6.1 Not one run highwayed inside the cloud
+
+  500 of 500 runs left the starting material before the road appeared. The
+  highway never once started inside the cloud. That is not a marginal effect:
+  it is the mechanism.
+
+6.2 The road always starts 10 to 46 cells outside the material
+
+  Distance from the origin at onset, minus k, i.e. how far past the cloud edge
+  the ant is when the road is detected. Chebyshev distance.
+
+    k      min   q25  median   q75   p90   max
+     384     14    20      22    26    32    42
+     512     16    20      22    24    28    46
+     768     10    20      22    24    28    40
+    1024     14    20      22    26    32    38
+    2048     16    20      22    26    30    42
+    all      10    20      22    26    30    46
+
+  The distribution is the same at 295k cells and at 8.4M cells: median 22 cells
+  past the edge, and 90% of runs between 18 and 32. The scale of the starting
+  object does not enter. The road forms at the boundary of the material, just
+  outside it, on the blank plane.
+
+6.3 The escape time is diffusive
+
+  Median step at which the ant first leaves the cloud, and that time divided by
+  k squared:
+
+    k      median first exit   first_exit / k^2   median onset   onset / k^2
+     384               113892              0.77         288028         1.95
+     512               203736              0.78         376012         1.43
+     768               334117              0.57         736268         1.25
+    1024               783507              0.75        1195012         1.14
+    2048              2836904              0.68        3972072         0.95
+
+  first_exit / k^2 sits between 0.57 and 0.78 across a five-fold range in k. A
+  constant ratio to k squared is the signature of ordinary diffusion: the ant
+  wanders out of the cloud in a time proportional to the area, not to the side.
+  In cells, k^2 is proportional to the black-cell count, so the escape time alone
+  would give a slope of 1.00.
+
+  What pulls the measured slope below 1 is the lag between leaving the cloud and
+  building the road. Median lag, in steps:
+    k= 384  median   108642   q25    25518   q75   383818
+    k= 512  median   164359   q25    20303   q75   300815
+    k= 768  median   214274   q25    42090   q75   694738
+    k=1024  median   186383   q25    49303   q75   636935
+    k=2048  median   218206   q25    24802   q75   986367
+
+  The lag is 100k to 220k steps at every size, so it barely grows while the
+  escape time grows by a factor of 25. That additive term is what bends the
+  local slope below 1, and because the two terms trade off differently at each
+  size the local slope drifts: 0.48 low down, 0.84 to 0.85 at the top. A smooth
+  crossover between a k^2 term and a roughly flat term looks like a wandering
+  exponent when you fit a straight line through it, and it looks like a wave when
+  each point is also noisy.
+
+  So the honest description of onset against cell count over this decade is: a
+  diffusive escape time plus a flat lag, which gives a local slope between 0.5
+  and 0.85 and a pooled slope near 0.8. Not a power law, not a sinusoid.
+
+6.4 The same invariant at the small end, and a cross-check on this morning's runs
+
+  100 runs each at k = 8, 16 and 32, the range the 10,000-run study drew from,
+  same 50% construction, same detector.
+
+    k    median onset   dist past edge q25/median/q75   median first exit
+     8          4,472        20 / 24 / 28                        70
+    16          8,528        20 / 24 / 30                       226
+    32         13,208        20 / 22 / 26                       726
+
+  Same result. The road forms 22 to 24 cells past the edge, and every one of the
+  300 runs leaves the cloud before it highways. The invariant therefore holds over
+  k = 8 to 2048, which is 144 black cells to 8.4 million, a factor of 58,000 in
+  material.
+
+  It also cross-checks this morning's study. There k was drawn uniformly from 8 to
+  32 and the median onset came out at 9,464. The medians here bracket that number
+  at 4,472 for k=8, 8,528 for k=16 and 13,208 for k=32.
+
+==============================================================================
+7. JOB 2: THE INFINITE CLOUD
+==============================================================================
+  Method: no array, no box. Blackness of a cell is decided by hashing its
+  coordinates, so the cloud is infinite and costs nothing. Only the cells the ant
+  has actually flipped are stored, in a hash table of 64x64 bit tiles. At 4
+  billion steps that run held 100,663 tiles, about 55 MB.
+
+    density  seed      steps          onset        footprint (cells)   max |x|,|y|
+       0.50    12345 4,000,000,000         none          412,314,586        83,656
+       0.25      777 1,000,000,000         none           75,788,034        44,793
+       0.75      999 1,000,000,000         none           70,527,316        26,678
+       0.50   424242 1,000,000,000         none          102,312,496        35,632
+       0.50  8675309 1,000,000,000         none           96,064,062        26,481
+
+  No highway in any of them. Eight billion ant steps across five runs at three
+  densities, and the detector never fired once.
+
+  The 4-billion-step run at density 0.5 is 400 times the previous Python run of 10
+  million steps. Two further independent seeds at 1e9 confirm it is not one
+  unlucky draw.
+
+  Footprint grows nearly in proportion to the step count: 96M to 102M cells at
+  1e9 steps, 412M at 4e9. That is a diffusive area, which is consistent with the
+  k^2 escape times measured in section 6.3.
+
+  Read together with section 6 this closes the question the finite sweeps kept
+  half-answering. The highway needs blank space. In a cloud that never ends there
+  is none, so the ant never leaves the material, and the road never forms. Every
+  onset measured in this programme, in the 500 large-cloud runs, in the 300
+  small-cloud runs of section 6.4 and in this morning's 10,000, is the moment the
+  ant finally diffuses out of the material and builds its road on the empty plane
+  just outside it.
+
+==============================================================================
+8. WHAT IS ESTABLISHED, AND WHAT IS NOT
+==============================================================================
+ESTABLISHED
+  - The oscillation in the local slope is not real. At 100 runs per size the four
+    slopes are 0.48, 0.84, 0.84, 0.85 with overlapping intervals. The dip of
+    -0.15 and the spikes of 1.42 and 1.51 were sampling noise.
+  - The pooled slope over 500 runs from 295k to 8.4M cells is 0.804 +/- 0.028.
+  - No run in 500 highways inside its cloud. The road always forms 10 to 46 cells
+    outside the material, median 22, at every size. The same holds in 300 further
+    runs at k = 8, 16, 32, so it spans 144 to 8.4 million black cells.
+  - The escape time from the cloud scales as k^2 with a nearly constant prefactor,
+    which is diffusion.
+  - An infinite 50% cloud does not highway in 4 billion steps, nor in 1 billion
+    steps at density 0.25 or 0.75.
+
+NOT ESTABLISHED
+  - Whether an infinite cloud highways at some much larger step count. 4e9 is a
+    long way from 1e7, and it is not infinity.
+  - Why the lag between leaving the cloud and building the road is 100k to 220k
+    steps, or why it has the spread it has. Nothing here addresses that.
+  - Any claim that the slope settles to exactly 1.0 at larger sizes. The trend
+    from 0.48 to 0.85 is consistent with it, and the intervals are wide enough
+    that the top slope is also consistent with 0.85 flat.
+  - The onset distribution's shape. It is wide and right-skewed at every size but
+    no closed form was fitted and none should be quoted.
+
+==============================================================================
+9. EXACT COMMANDS AND FILES (all in /downloads/antwave/)
+==============================================================================
+  gcc -O2 -march=native -o antwave antwave.c -lm
+
+  Job 1, the whole sweep:            ./run_grid.sh > runs.csv
+    which is, for k in 384 512 768 1024 2048, for r in 1..100:
+      ./antwave grid $k $((1000000 + 100*k + r)) 200000000
+  Job 2:                             ./run_inf.sh > inf.csv
+      ./antwave inf 0.50 12345 4000000000
+      ./antwave inf 0.25 777   1000000000
+      ./antwave inf 0.75 999   1000000000
+      ./antwave inf 0.50 424242 1000000000
+      ./antwave inf 0.50 8675309 1000000000
+  Statistics, tables and bootstrap:  python3 analyze.py
+  Small-cloud cross-check (6.4):     for k in 8 16 32; do for r in 1..100; do
+                                       ./antwave grid $k $((2000000+100*k+r)) 200000000; done; done
+  Validation:                        python3 ref.py val/c11.txt   (and c12..c15)
+                                     ./antwave cells val/c11.txt 20000000
+  Identity checks:                   ./antwave grid 500 42 200000000 1.0
+                                     ./antwave inf 1.0 5 2000000
+
+  antwave.c    the simulator, three modes: grid (finite cloud), cells (cloud from
+               a file, used for validation), inf (hashed infinite cloud)
+  runs.csv     500 rows, one per run, every onset
+  inf.csv      the five infinite-cloud runs
+  ref.py       the pilot's detector reimplemented in Python, for validation
+  analyze.py   distributions, bootstrap intervals, slopes, escape diagnostics
+  validation.txt  the raw output of every validation check
+
+==============================================================================
+10. APPENDIX: EVERY ONSET, 100 PER SIZE
+==============================================================================
+
+  k=384 (mean 295719 black cells)
+       244088    786032    494832    456040    466648     59280     80912    513240    466960    415272
+       295256    160368    176800    595816    132600    144872   1211600     89232    319176    684736
+       125112    122928    796640    280904     71448   1448408     77168    866632     73008     96096
+       513136    310752    291512   1146600    268736    295672    672360    177736    643968    586352
+       172848    385632    162760    197288    136448    284544    178256   1013792    115440    197808
+        87776    728936     50856    105872    205920    271024    803712    132600    112528    266864
+       131560    947544    902408    420472    415688    153296    748488    116064    329160    966160
+       173472    808288    132808    349960    129064    182416    361712    173576    488488    259792
+       355576    107016    296088    349856    222768    719992    856128    155584    324584    346840
+       340600    133848    150280    351520    534768    146328    679328    193856    315952    117624
+
+  k=512 (mean 525356 black cells)
+       211120    326664    384176    299208    156000    180960    734760    319592    268320     81848
+       404560    551304    740272    526448    410384   1226160    786032    303160   1320176     73008
+       142272    247624    166192    258336    268944   1416584    328952    214136    332904    288496
+       488696    126256     75296    409136    145288    968240   1506440    302640    472264    465088
+       321256    488592    148304    635232   1050816     99424    435552    188344    211328    432224
+       980408    389168    488696   1362920     98280    135408    690352    526968    259272    329472
+       352872    543400    367848    252928    896376    783848    242424    472992    281112    474968
+       602472    614328    389584     58864   1060176    162552    883792    817648    481832    247000
+       220376    431496    684424    339664    549432   1084408    341120    572208     76544    357552
+       252096    507208    357656    815464    242736    164944    214136    560976    982176    606944
+
+  k=768 (mean 1181237 black cells)
+       414128    436280   1956656   1028456    602576    620360    804024   2392728    521248    385112
+       533624    348504    219752    317304    365248    251576    821080    649480    643864    780104
+       601016    254592    325936   1525888    577096   2092064    322712    806208    404664    888576
+      2332824    759512    942136    675896   1828944   1464008   3889080    825968   1965288    838448
+       310752    338624    190008    424736    360360   1422824    208000   1156480    352248    932048
+       309088    848640   1122888    981240    137904    864136    175656   1661816    433056    191568
+      1025336    619008   1141504   1329952    728936   3464344    367224   1510808    436280   2028624
+      1393184    163280    105560   1862744   1617512   2806024    713648   2183168    815464    267384
+      1293240    652392    539240   1409928   1099384    494000   2005224   2602600   1512056    566176
+      1102608    174200    736216    741624    203840   1329016    716144    453232   1022112    736320
+
+  k=1024 (mean 2099277 black cells)
+       786864    360568   1380496   2824016    407680    989352    571168   8679736   1077544    777400
+      3173352   1585792   2367768    417040   1083472    789256    412256    604760   2425176   2702336
+       878384   1280344   1293240   2596152   1304472    474240   1349608   1372384   1064440   3020160
+      1211912   1114672    879320   1048736   1307488   1178112    462072   2354768   1030952   3272672
+       732056   1452776    632216    960752    514800   2076048   1752296    782080    961376    844896
+       161200    265096   3954496   2339480   1282112   2007928   1435512    344656   1480336   4669184
+      1282736    671528   1254656   1791504    809536   1710384    745264   2259712   1214616   1138176
+       240448   1041768    775840    656240   2340416   1291472   1340976    270816   1795768    332280
+      1337336   1174680   2154984   1671176   1056120   3195816   1225952    588640   4067752    636792
+      1598168   2623920    568672   1476072    327496   1306968   1163656    658944   1513720    610168
+
+  k=2048 (mean 8392590 black cells)
+      6137144   1236456   3403296   1767584   5712616   3014752   2458560   1633008   3087136   7020312
+      5938816  15530112   2249832   2814136  10336560   2747160   4690192   8334768   8513440   1441024
+      3319784  24024208   2311192   1765088   3132688   2877368   5156944   7814040   2490176   1223352
+     11085776   2268344   4511104   4083248   6674304   2581384   5971472   4938544   5870696   2426008
+      8883888  11825840   2586792   4796792   3483272   6032104   2758912  11824176   7480824   1081184
+       671840   2947880   1837992   2018640   5065528   2009800   5294640   7692048   7461168   1454232
+      4699760   6095128   1868568   3089632   7423832   6182280   1620112   2820584   7946536   3165760
+      1544504   3375216   5640856   3410992   6898424   1595568   5575336   3327792   4643080   4289688
+      9121736   1919008  10270312   4101760   4816448   3280576   2059928   8921640   2546024   2707328
+      4175912   2422264   7674888   3860896   2953808    846456  10165168   5236400   5493384   8485880

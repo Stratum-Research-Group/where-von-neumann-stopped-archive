@@ -1,0 +1,276 @@
+LANGTON'S ANT: THE LAG, AND THE CERTIFICATE'S FALSE-POSITIVE RATE
+Two open measurements in the programme, closed as far as the compute allows
+13 December 2026, compiled by Instinct for Nick Mynhardt
+
+Companion to paper v2 ("Langton's ant: paper version 2, rebuilt on the battery",
+Gmail 1a26ffc9310a6682). Sections 9 and 10 of that paper leave two things open and this
+file is the attempt to close them. Everything here is new measurement except where it says
+otherwise. The simulator is the paper's own ant.c, unmodified for the lag study, plus a
+copy with two added flags (--margin, --certat) for the certificate study. The added flags
+change no dynamics: the copy reproduces the original bit for bit on every run checked.
+
+Everything that ran is in the attached zip: the C sources, the driver, the job list, every
+run as one JSON object per line, and the two analysis scripts with their output.
+
+
+==============================================================================
+PART 1. THE LAG: DOES IT GROW OR SATURATE
+==============================================================================
+
+WHAT THE LAG IS
+Onset minus first exit, per run, with the paper's own detector and its convention for both
+terms. First exit is the first step outside the material's bounding box. It is a per-run
+difference, not the difference of two medians, and the distinction matters more than
+expected: at k=4096 the median lag is 245,000 steps while the two medians are 2.8 million
+apart. The distributions are heavy tailed and the pair is not independent.
+
+WHAT RAN
+Fresh seeds, none of them used in v2 or in the battery. Density 0.5, ant at the centre,
+--cert on every run so the certificate comes free.
+
+  k=4096   120 runs, seeds 20001-20120, cap 400,000,000
+  k=8192   160 runs, seeds 30001-30160, cap 1,200,000,000
+  k=16384   25 runs, seeds 40001-40025, cap 1,500,000,000
+
+Nothing was censored at any size: every run reached the highway well inside its cap, the
+largest onset at k=16384 being 890,657,560 against a 1.5 billion cap. The k=16384 target was
+50 runs; 25 were done when this run's time budget ran out, which is why its intervals are
+the wide ones below.
+
+THE NUMBERS
+
+  k        n     median onset [95%]                 median lag [95%]            lag q90
+  4096    120   13,182,104 [11,188,944-15,580,760]   233,858 [109,831-445,749]    6,739,856
+  8192    160   48,005,984 [41,419,768-52,369,772]   352,497 [236,186-573,130]   19,573,994
+  16384    25  197,924,064 [129,722,320-270,303,384] 638,430 [133,090-2,423,671]  4,498,526
+
+Pooled with the existing samples at the same sizes (v2's 120 runs at k=4096 give a lag
+median of 323,570, this sample 233,858, the two consistent and pooled to 244,788), the
+picture across the whole programme is:
+
+  k        128     256     384     512     768    1024    2048    4096    8192   16384
+  n        100     100     100     100     100     100     100     240     160      25
+  q50    53,412 106,690 140,769 189,472 174,028 255,615 259,504 244,788 352,497 638,430
+  q90   162,347 358,440 494,636 1,044,104 1,000,241 1,724,021 4,130,891 6,739,856 19,573,994 4,498,526
+
+THE VERDICT: NOT RESOLVED, AND HERE IS THE INTERVAL THAT SHOWS IT
+
+  median lag ratio k=8192 / k=4096 = 1.44   [0.72, 2.50]
+  median lag ratio k=16384 / k=8192 = 1.81  [0.35, 6.00]
+  two-sample KS, k=4096 vs k=8192: D=0.098, 5 per cent critical value 0.139, not distinguishable
+  two-sample KS, k=8192 vs k=16384: D=0.135, 5 per cent critical value 0.293, not distinguishable
+
+So the medians rise by a factor of about 1.4 per doubling at the top of the range, and the
+intervals do not exclude no growth at all, nor a factor of 2.5. That is the honest answer:
+growth against saturation is still open, and it is open because the lag distribution is
+heavy tailed, not because the runs are few in any ordinary sense. 440 runs of 13 to 198
+million steps each bought a factor of 1.4 in resolution and no verdict.
+
+WHAT THE SAME DATA DOES SETTLE, AND IT CHANGES THE QUESTION
+
+The lag is not one quantity with one scale. Its lower half barely moves with k while its
+upper tail moves by a factor of a hundred:
+
+  P(lag <= 50,000)     k=4096 0.275 [0.222-0.335]   k=8192 0.269 [0.206-0.342]   k=16384 0.200 [0.089-0.391]
+  P(lag <= 100,000)    k=4096 0.388 [0.328-0.450]   k=8192 0.331 [0.263-0.407]   k=16384 0.280 [0.143-0.476]
+  q10                    4096     5,211               8192    10,411              16384     7,182
+  q90                    4096 6,739,856               8192 19,573,994            16384 4,498,526
+
+About a quarter of runs at every size from k=4096 to k=16384 leave the material and build
+the road within 50,000 steps, and the proportion does not move outside its interval across a
+factor of 4 in k. The runs that take longer take very much longer, and it is that tail, not
+the typical run, that moves the median and that makes the mean meaningless: the mean lag at
+k=16384 is 8.4 million steps over 25 runs, which is one or two runs and not an average of
+anything.
+
+The correct statement of the open question is therefore not "does the lag saturate" but
+"what is the mixing weight between the fast mode, which is k-independent at about a quarter
+of runs, and the tail, which grows". The median is a bad instrument for that because it sits
+near the boundary between the two components and moves with whichever one gains a little.
+The threshold proportions above are the better instrument and they are flat.
+
+WHAT WOULD SETTLE THE MEDIAN QUESTION
+The bootstrap log half width on the 8192/4096 median ratio is 0.62 at n=240 and n=160. To
+narrow it to 0.20, which would separate a factor of 1.44 from 1.00, needs about ten times the
+runs: roughly 2,300 at k=4096 and 1,500 at k=8192. On this box that is about 100 minutes of
+single-core compute at 0.74 s per k=4096 run and 2.7 s per k=8192 run. To narrow it to 0.15
+takes about 28 times the runs, or roughly 5 hours. I would not spend either without first
+deciding whether the median is the quantity wanted, because the flat threshold proportions
+already answer the physically interesting version of the question.
+
+BONUS: THE ADDITIVE FORM SURVIVES FOUR TIMES BEYOND ITS FIT
+The onsets from these runs also test the paper's additive form, onset = a k^2 + L, on sizes
+it never saw. Fitted on the five v2 medians at k=512 to 4096 (a=0.7011, L=507,432):
+
+  k=8192    measured 48,005,984   predicted 47,557,457   ratio 1.009
+  k=16384   measured 197,924,064  predicted 188,707,530  ratio 1.049
+
+The three-point fit (a=0.6770, L=844,333) gives 1.037 and 1.084. So the form holds to within
+5 per cent at twice and four times the largest size it was fitted on, and the fitted lag of
+about 0.5 to 0.8 million is the number the paper should keep quoting as the additive
+constant, distinct from the measured median lag of 0.24 to 0.64 million, which is a
+different quantity and smaller.
+
+
+==============================================================================
+PART 2. THE CERTIFICATE: HOW OFTEN DOES IT SAY HIGHWAY WHEN THERE IS NONE
+==============================================================================
+
+WHAT THE CERTIFICATE IS
+After the detector fires, the run continues for 200 further periods and the last 21 periods
+are checked for two things: the read pattern (colour read and heading at each of the 104
+steps) identical period on period, and the displacement over m periods exactly m times the
+one-period drift, for m up to 20. cert is the number of consecutive periods both hold for;
+20 is a pass. The paper reports 819 of 820 and calls that a floor rather than a rate because
+it rests on one known failure. This part turns it into a rate, in three ways.
+
+FIRST, THE COUNT IS RIGHT
+Recounted from the 820 run files themselves rather than from the analysis output: 819 of 820
+pass, and the one failure is k=4096, seed 7058, cert=0, onset 9,450,272. Reproduced
+separately on a fresh build: identical onset, cert=0, certpat=0, certdrift=0. The paper's
+number stands.
+
+SECOND, KNOWN NEGATIVES
+The detector and the certificate were run against configurations where no Langton highway
+exists. Two numbers are reported for each family: whether the detector fires at all, and,
+with the detector bypassed, whether the certificate passes when it is evaluated at fixed
+times. The second is the real false-positive test, because it asks the certificate alone,
+without the detector's help, whether it can be fooled.
+
+  1. Rule strings that cannot build a Langton highway (fixed turn sequences and pure walks,
+     no colour ever read): RR, LL, RRR, RLR, rand, spiral. Ten seeds each, 200,000 steps.
+     Detector fired: 0 of 60 runs. Certificate, forced at 3,000, 10,000, 50,000 and 200,000
+     steps: 0 of 240 evaluations passed.
+
+  2. Clouds in a corridor below the clearance threshold, which the paper's own sweep shows
+     cannot build a road (k=32, torus of side 64+2m, m=6, 8, 10, 12, cap 2,000,000).
+     Detector fired: 0 of 200 runs. Certificate, forced at 500,000, 1,000,000, 1,500,000 and
+     2,000,000 steps: 0 of 240 evaluations passed.
+
+  3. A solid block of side 600 before its highway exists (cap 5,000, ten seeds).
+     Detector fired: 0 of 10. Certificate forced at 3,000 and 5,000: 0 of 20 evaluations.
+
+  4. A solid block of side 600 run past its highway (cap 200,000). This is the paper's
+     road-that-dies case and it behaves as the paper says: the detector fires in 10 of 10,
+     the road forms inside the block, reaches the block's edge, and the certificate at 200
+     periods fails in 10 of 10. Same result forced at 15,000 steps, where the road is still
+     alive: 10 of 10 pass. So the certificate passes while the road exists and fails once the
+     block edge destroys it, which is exactly what it is for.
+
+  5. Very small clouds (k=1, 2, 3) are not negatives and I could not make them one. They
+     build the highway in about 2,000 steps: ten of ten fire and pass at cap 200,000, median
+     onset 2,236, 2,184 and 1,404. At a 3,000-step cap half of them have already fired. There
+     is no window in which a small cloud is a negative except a few hundred steps.
+
+  THE RATE. 500 certificate evaluations on configurations that provably have no Langton
+  highway, 0 passes. Exact 95 per cent upper bound on the per-evaluation rate: 0.74 per
+  cent. On the detector side, 270 runs with no possible highway, 0 fires, upper bound 1.4
+  per cent.
+
+THIRD, THE THING THE TEST ACTUALLY CERTIFIES (and this is the one finding that changes a
+claim in the paper)
+Two rule strings, RRLL and RLLR, fire the detector and pass the certificate 10 of 10, with
+onset exactly 104, the earliest the detector can report. They are not Langton highways.
+With a fixed turn sequence the ant never reads a cell, so its path is a closed turning cycle;
+RRLL turns right, right, left, left, which is a straight diagonal drift of two cells every
+four steps, and RLLR is the same object reflected. The read pattern repeats with period 4,
+hence also with period 104, and the drift is exactly linear in m. The certificate passes.
+
+That is not a bug and it is not a false positive of the certificate as defined. It is the
+definition being weaker than the paper's prose. The certificate tests periodic translation:
+the ant is in a cycle that repeats and carries it a fixed distance per period. It does not
+test that the cycle is the 104-step, 12-new-black-cells Langton highway. For the rule RL,
+which is the whole subject of the paper, the two coincide in every run measured, so no
+number in the paper moves. But the sentence "the certificate passes" should be read as "the
+ant is in a periodic translating orbit", and if anyone later applies this detector to other
+turmites or other rules, the certificate will pass straight lines and call them roads.
+
+FOURTH, IS A PASS PERMANENT ENOUGH TO BE USEFUL
+A 20-period pass is evidence, not a proof, and the useful question is how often a pass at
+200 periods is not a pass later. Same seeds, same runs, longer window:
+
+  k=128, 200 runs: pass at 200 periods 200 of 200; still pass at 2,000 periods 200 of 200.
+  k=32,   50 runs: pass at 200 periods  50 of 50;  still pass at 5,000 periods  50 of 50.
+
+Nothing broke. Combined with the 10-of-10 solid-block failure above, the certificate neither
+passes a non-road nor withdraws a pass it has given, over horizons 10 and 25 times its own
+window.
+
+FIFTH, THE DETECTOR'S OWN RATE AT LARGE k, FROM THE NEW RUNS
+The 305 new large runs in Part 1 all pass the certificate: k=4096 120 of 120, k=8192 160 of
+160, k=16384 25 of 25. With v2's sample at k=4096 that makes the known false positive 1 in
+240 runs at that size, 0 in 160 at k=8192 and 0 in 25 at k=16384. The paper's "about 1 in
+120 at k=4096" is now 1 in 240, and there is still no second case anywhere in the programme.
+
+WHERE THE CERTIFICATE'S FALSE-POSITIVE RATE STANDS
+  - It has never passed on a configuration with no road: 0 of 500 forced evaluations, 0 of
+    270 detector runs, upper bounds 0.74 per cent and 1.4 per cent.
+  - It has never withdrawn a pass it gave: 0 of 250 runs at 2,000 and 5,000 periods.
+  - It does pass any periodic translating orbit, including straight lines from rules that
+    never read a cell. It certifies periodicity, not Langton's highway.
+  - Its own false-negative behaviour is real and known: the solid block's road dies at the
+    block edge and the certificate correctly refuses, which is the only case in the
+    programme where a road exists at detection and does not survive.
+
+
+==============================================================================
+PART 3. WHAT RAN, WHAT DID NOT, AND WHAT IS EXACT
+==============================================================================
+
+RAN
+  440 lag runs: k=4096 n=120, k=8192 n=160, k=16384 n=25, all with --cert.
+  1,581 certificate runs: rule negatives (80 detector + 320 forced), corridor negatives
+  (200 detector + 240 forced), solid block (10 + 10 detector, 30 forced), small clouds (60 +
+  30 detector), stability (200 + 50 at two windows), instrument control (50 forced + 50
+  detector), and the seed-7058 reproduction.
+  Total compute: about 25 minutes of one core, 0 failures, 0 timeouts, and no out-of-bounds
+  run in any of the 440 lag runs.
+
+DID NOT RUN
+  - k=16384 stopped at 25 of the 50 seeds planned. This run's 35 minute wall clock ended
+    first. The 25 remaining seeds are 40026-40050 and cost about 11 s each, so about 5
+    minutes. Nothing in Part 1 depends on them except the width of the k=16384 interval.
+  - The larger samples the "what would settle it" paragraph asks for were not attempted;
+    they are a separate 1.5 to 5 hour job.
+  - Nothing was skipped because it did not fit the box. The k=16384 grid is 210 MB and the
+    largest single run was 891 million steps in about 30 s; memory and time were never the
+    limit.
+
+EXACT
+  Every onset, first exit, radius, certificate number and pass/fail count in this file. The
+  simulator is deterministic in its seed, so every one of these reproduces from the seed and
+  the command line, which are in the zip.
+  The recount of 819 of 820, and the reproduction of seed 7058.
+
+HEURISTIC
+  All bootstrap intervals (4,000 resamples of the median), Wilson intervals on proportions,
+  and the exact upper bounds on a zero count (1 - 0.025^(1/n), which is exact for a binomial
+  with zero successes, not an approximation).
+  The two-sample KS critical values are the asymptotic ones, which is generous at n=25.
+  The "runs needed" arithmetic in Part 1 assumes the log-scale standard error of the median
+  ratio falls as 1/sqrt(n), which is the right scaling for a bootstrap median but is an
+  extrapolation from one measurement.
+
+ONE CAUTION ON READING ANY OF THIS
+The lag's mean is not a summary of anything. At k=16384 one run contributes 84 per cent of
+it, the mean is 13 times the median, and the sample of 25 is what that mean is built on.
+Every mean in this file is quoted only to be dismissed. Use the medians and the threshold
+proportions, and treat the k=16384 column as indicative.
+
+
+==============================================================================
+PART 4. REPRODUCTION
+==============================================================================
+
+  build:    gcc -O2 -o antx antx.c -lm      (antx.c is ant.c plus --margin and --certat)
+  lag:      ./antx --shape cloud --k 8192 --dens 0.5 --seed 30001 --cap 1200000000 --cert
+  negative: ./antx --shape blank --rule RR --seed 50001 --cap 200000 --cert
+  forced:   ./antx --shape blank --rule RR --seed 50001 --cap 200000 --certat 50000
+  analyse:  python3 analyzeA.py ; python3 analyzeB.py ; python3 extra.py
+
+The forced-certificate flag runs the same trajectory as the detected run (the random seed
+depends on seed, k, R and cap, and on nothing else), stops at the given step, and applies
+the certificate there with the drift taken from the last period and required to be nonzero.
+It is validated three ways: it reproduces ant.c exactly with the flag off, it passes 20 of 20
+on a road that is 3,000 steps old, and it passes 50 of 50 at t=100,000 on open-plane clouds
+whose road is already established.

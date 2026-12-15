@@ -1,0 +1,276 @@
+01_inventory - every top-level directory, and every file the plan deletes
+Where Von Neumann Stopped
+
+HOW THESE NUMBERS WERE TAKEN
+git ls-tree -r -l HEAD on a fresh clone of the public repo, 2026-12-15 18:57 SAST,
+commit 253a16d. Sizes are bytes as stored in git, so they differ by a few hundred
+bytes from du, which counts directory entries. Duplicate detection is SHA-256 over
+file contents, computed across all 1,739 files.
+
+THE CURRENT TREE
+
+  data/          13 files   213,908,618 B   38.0%
+      k6_100M_compressed/: ten .k6pack.xz at about 21.4 MB each (213,908,618 B
+      together with the two manifests and the README). The whole 100,000,000-draw
+      sample, lossless, unpacked by scripts/k6_archive.py and verified against
+      chunks_000_499.sha256.
+      Duplicate or superseded: none. Ten files, ten checksums, one README.
+      Disposition: KEEP, unchanged. See decision 3 in 00_plan.txt.
+
+  0_Sort/       297 files   158,590,839 B   28.2%
+      144 .zip           58,810,894 B   dated snapshots of working directories
+      10 .zip.bin        87,741,123 B   the largest single block in the repo
+      106 earlier_revisions/  9,558,393 B   21 snapshot directories plus 4 loose files
+      10 .md + .pdf       1,256,138 B   three earlier papers and their PDFs
+      19 .txt             333,743 B   run reports and correspondence snapshots
+       4 .py               17,529 B   earlier versions of the vn29 scripts
+       4 other            873,019 B   ant10k.c, antwave.c, one PNG, one photograph
+      Duplicate or superseded: of the 148 zips in the repository, 21 hold only
+      files that also exist unpacked elsewhere (328,117 B in total) and 127 hold at
+      least one file found nowhere else. So this directory is unique material
+      rather than redundancy. earlier_revisions/ is
+      superseded by construction: vn29.py appears 17 times, byte-identical, and the
+      live copy is tests/vn29-constructor/01-stage2-figure-fidelity/vn29.py.
+      Disposition: MOVE to archive/, split into snapshots/ and superseded/, then
+      out of main per decision 2.
+
+  tests/     1,187 files    90,493,964 B   16.1%
+      langton-ant/ 1,076 files  89,036,515 B in five suites
+      vn29-constructor/ 110 files  1,713,096 B in twelve ordered suites
+      README.md 6,497 B indexing every suite against the chapters it serves.
+      Duplicate or superseded: 86,440,321 B of it (95.6%) is committed run output
+      under out/ and results/ - 181 .jsonl, 92 .csv - which is regenerable from
+      the sources beside it. It is not duplicate: it is the evidence the paper
+      cites, and the plan keeps it.
+      Disposition: KEEP the sources and outputs, MOVE nothing. DELETE the seven
+      compiled binaries (143,800 B) and add them to .gitignore.
+
+  assets/       90 files    65,463,450 B   11.6%
+      chapters/    36 .jpg 6,707,571 B + 36 .png 45,115,444 B
+      logos/        7 .jpg 1,417,707 B +  7 .png  8,847,646 B
+      logo.jpg 435,906 B, logo.png 1,251,635 B, where_von_neumann_stopped_logo.jpg
+      435,906 B, where_von_neumann_stopped_logo.png 1,251,635 B.
+      Duplicate or superseded: every chapter banner and logo exists twice, once as
+      a 1376x768 PNG and once as a JPEG of the same render. logo.png,
+      where_von_neumann_stopped_logo.png and logos/wvns_logo_03_von_neumann_confluent.png
+      are one file in three places; logo.jpg and where_von_neumann_stopped_logo.jpg
+      are one file in two. 56,902,266 B of the 65,463,450 B is a second copy of
+      something already here.
+      Disposition: KEEP the JPEGs (44 files, 8,561,184 B). DELETE all 45 PNGs and
+      the duplicate JPEG. See decision 4.
+
+  paper/        75 files    19,114,812 B    3.4%
+      where-von-neumann-stopped-20261215-1830-6956e975.md   317,687 B  clean source
+      vn-paper-20261215-1830-5f5cbac1.pdf                  8,652,557 B  build output
+      vn-paper-figures-21-20261215-1740.zip                4,426,209 B  the plates
+      figs/  72 files                                       5,718,359 B
+      Duplicate or superseded: the PDF is byte-identical to the root
+      where-von-neumann-stopped.pdf. paper/figs is byte-identical, all 72 files, to
+      the root figs/. Neither is superseded: both are the same bytes in two places.
+      Disposition: KEEP as the single home for the paper. MOVE the root files in,
+      DELETE the duplicate PDF and the root figs/.
+
+  figs/         72 files     5,718,359 B    1.0%
+      21 paper plates, 49 per-run onset PNGs, INDEX.txt, fig23-clear-bus.pdf.
+      Duplicate or superseded: all 72 files are byte-identical to paper/figs/.
+      Disposition: DELETE. paper/figs/ is the copy that survives, and it is the one
+      the clean source's relative paths resolve to.
+
+  root           4 files     8,994,027 B    1.6%
+      README.md 17,504 B, where-von-neumann-stopped.md 323,473 B,
+      where-von-neumann-stopped.pdf 8,652,557 B, .gitignore 493 B.
+      Duplicate or superseded: the .md is the illustrated variant of the clean
+      source (see decision 1); the .pdf is a second copy of paper/vn-paper-*.pdf.
+      Disposition: README.md replaced by README.template.md when you are ready;
+      the .md becomes paper/where-von-neumann-stopped.illustrated.md; the .pdf
+      becomes paper/where-von-neumann-stopped.pdf.
+
+  scripts/       2 files        78,144 B
+      build_logos.py 66,681 B (renders the 43 logos and banners), k6_archive.py
+      11,463 B (packs, unpacks and verifies the dataset).
+      Disposition: KEEP. ADD build_illustrated.py from this zip.
+
+WHERE MY COUNT DIFFERS FROM THE BRIEF
+  - data/ was not in the brief's table. It is 213,908,618 B, 38.0%, the largest
+    block in the repository and larger than 0_Sort.
+  - paper/ was listed without a size: 19,114,812 B, 3.4%.
+  - The two paper files differ by 111 added lines and one removed blank line, not
+    148 lines. The unified diff is 406 lines; the added lines are exactly 37 image
+    blocks at three lines each (one logo, one per chapter) and there are no
+    changed lines at all. Every added line is an image block, as the brief said.
+  - 0_Sort holds three earlier papers, not two: langton-ant-paper-v2-2026-12-13.md
+    and langton-ant-highway-transient-paper-2026-12-13.md are earlier stand-alone
+    papers whose material is now in the main one, and
+    where-von-neumann-stopped-2026-12-14-superseded.md is the explicitly superseded
+    draft.
+  - The ten .zip.bin files are not splits of one archive. Each is a complete zip:
+    every one ends with a valid end-of-central-directory record, unzip reads each
+    one on its own, and cat part1..part5 > x.zip yields a corrupt archive with a
+    42,906,351-byte prefix of junk that only recovers the last part's six entries.
+    Nothing in the repository explains how they were meant to be reassembled.
+  - tests/ is 1,187 files as stated, but one of them is a symlink
+    (tests/langton-ant/onset-run-figures/repro/out/k6/p50_6x6), so a
+    find -type f count gives 1,186.
+  - Everything else in the brief checks out exactly: 1,740 files, 562 MB, 148 .zip,
+    10 .zip.bin, 68 .txt, 52 .py, 7 .md, 6 .pdf in 0_Sort; 90 files and 45+45
+    images in assets/; 72 files and 21 referenced plates in figs/; 13 files in
+    data/; 2 in scripts/; the paper's 317,687 B and sha256 fea582baa5915d05; the
+    root file's 323,473 B; five commits between 16:49 and 16:52 UTC.
+
+EVERY FILE THE PLAN DELETES
+126 files, 71,416,982 B. Nothing else in the repository is deleted, moved out, or
+left untracked.
+
+
+  figures, duplicate of paper/figs/ - 72 files, 5,718,359 B
+       492,229  figs/fig-07-and.png                                            byte-identical to paper/figs/fig-07-and.png
+       283,489  figs/fig-08-not.png                                            byte-identical to paper/figs/fig-08-not.png
+       128,306  figs/fig-15-tree-merge.png                                     byte-identical to paper/figs/fig-15-tree-merge.png
+       127,495  figs/fig-16-nand-chain.png                                     byte-identical to paper/figs/fig-16-nand-chain.png
+       223,411  figs/fig-17-cu-blocks.png                                      byte-identical to paper/figs/fig-17-cu-blocks.png
+        62,912  figs/fig-18-arm-head.png                                       byte-identical to paper/figs/fig-18-arm-head.png
+        25,985  figs/fig-19-clock-organ.png                                    byte-identical to paper/figs/fig-19-clock-organ.png
+       214,569  figs/fig-20-crossing-organ.png                                 byte-identical to paper/figs/fig-20-crossing-organ.png
+       199,440  figs/fig-20-onset-hist.png                                     byte-identical to paper/figs/fig-20-onset-hist.png
+        74,088  figs/fig-21-colour-ladder.png                                  byte-identical to paper/figs/fig-21-colour-ladder.png
+        74,880  figs/fig-ant-40steps.png                                       byte-identical to paper/figs/fig-ant-40steps.png
+        70,013  figs/fig-ant-8steps.png                                        byte-identical to paper/figs/fig-ant-8steps.png
+       329,768  figs/fig-arch-constructor.png                                  byte-identical to paper/figs/fig-arch-constructor.png
+       420,066  figs/fig-arch-machine.png                                      byte-identical to paper/figs/fig-arch-machine.png
+       414,200  figs/fig-arch-programme.png                                    byte-identical to paper/figs/fig-arch-programme.png
+       207,986  figs/fig-arch-states.png                                       byte-identical to paper/figs/fig-arch-states.png
+       327,909  figs/fig-arch-tapes.png                                        byte-identical to paper/figs/fig-arch-tapes.png
+       196,725  figs/fig-exit-spiral.png                                       byte-identical to paper/figs/fig-exit-spiral.png
+       219,438  figs/fig-highway-readset.png                                   byte-identical to paper/figs/fig-highway-readset.png
+       276,780  figs/fig-transient.png                                         byte-identical to paper/figs/fig-transient.png
+        60,315  figs/fig23-clear-bus.pdf                                       byte-identical to paper/figs/fig23-clear-bus.pdf
+       218,407  figs/fig23-clear-bus.png                                       byte-identical to paper/figs/fig23-clear-bus.png
+        21,711  figs/runs/INDEX.txt                                            byte-identical to paper/figs/runs/INDEX.txt
+        25,019  figs/runs/k6_2col_6x6_sampled.png                              byte-identical to paper/figs/runs/k6_2col_6x6_sampled.png
+        24,140  figs/runs/n2_k5.png                                            byte-identical to paper/figs/runs/n2_k5.png
+        17,775  figs/runs/n3_k1_LLR.png                                        byte-identical to paper/figs/runs/n3_k1_LLR.png
+        17,780  figs/runs/n3_k1_RRL.png                                        byte-identical to paper/figs/runs/n3_k1_RRL.png
+        17,159  figs/runs/n3_k2_LLR.png                                        byte-identical to paper/figs/runs/n3_k2_LLR.png
+        20,447  figs/runs/n3_k2_RRL.png                                        byte-identical to paper/figs/runs/n3_k2_RRL.png
+        23,224  figs/runs/n3_k3_LLR.png                                        byte-identical to paper/figs/runs/n3_k3_LLR.png
+        23,227  figs/runs/n3_k3_RRL.png                                        byte-identical to paper/figs/runs/n3_k3_RRL.png
+        27,654  figs/runs/n3_k4_LLR.png                                        byte-identical to paper/figs/runs/n3_k4_LLR.png
+        27,592  figs/runs/n3_k4_RRL.png                                        byte-identical to paper/figs/runs/n3_k4_RRL.png
+        17,692  figs/runs/n4_k1_LLLR.png                                       byte-identical to paper/figs/runs/n4_k1_LLLR.png
+        21,064  figs/runs/n4_k1_LRLR.png                                       byte-identical to paper/figs/runs/n4_k1_LRLR.png
+        21,070  figs/runs/n4_k1_RLRL.png                                       byte-identical to paper/figs/runs/n4_k1_RLRL.png
+        17,702  figs/runs/n4_k1_RRRL.png                                       byte-identical to paper/figs/runs/n4_k1_RRRL.png
+        17,496  figs/runs/n4_k2_LLLR.png                                       byte-identical to paper/figs/runs/n4_k2_LLLR.png
+        18,326  figs/runs/n4_k2_LLRL.png                                       byte-identical to paper/figs/runs/n4_k2_LLRL.png
+        17,296  figs/runs/n4_k2_LRLR.png                                       byte-identical to paper/figs/runs/n4_k2_LRLR.png
+        17,522  figs/runs/n4_k2_RLRL.png                                       byte-identical to paper/figs/runs/n4_k2_RLRL.png
+        17,705  figs/runs/n4_k2_RRLR.png                                       byte-identical to paper/figs/runs/n4_k2_RRLR.png
+        18,408  figs/runs/n4_k2_RRRL.png                                       byte-identical to paper/figs/runs/n4_k2_RRRL.png
+        28,230  figs/runs/n4_k3_LLLR.png                                       byte-identical to paper/figs/runs/n4_k3_LLLR.png
+        20,931  figs/runs/n4_k3_LRLR.png                                       byte-identical to paper/figs/runs/n4_k3_LRLR.png
+        20,938  figs/runs/n4_k3_RLRL.png                                       byte-identical to paper/figs/runs/n4_k3_RLRL.png
+        28,181  figs/runs/n4_k3_RRRL.png                                       byte-identical to paper/figs/runs/n4_k3_RRRL.png
+        26,033  figs/runs/n5_k3_LLLLR.png                                      byte-identical to paper/figs/runs/n5_k3_LLLLR.png
+        26,038  figs/runs/n5_k3_RRRRL.png                                      byte-identical to paper/figs/runs/n5_k3_RRRRL.png
+        12,422  figs/runs/sweep_10000x1000000_sampled.png                      byte-identical to paper/figs/runs/sweep_10000x1000000_sampled.png
+        12,403  figs/runs/sweep_10000x10000_sampled.png                        byte-identical to paper/figs/runs/sweep_10000x10000_sampled.png
+        27,662  figs/runs/sweep_1024x1024_sampled.png                          byte-identical to paper/figs/runs/sweep_1024x1024_sampled.png
+        26,039  figs/runs/sweep_128x128_sampled.png                            byte-identical to paper/figs/runs/sweep_128x128_sampled.png
+        27,990  figs/runs/sweep_16x16_sampled.png                              byte-identical to paper/figs/runs/sweep_16x16_sampled.png
+        29,292  figs/runs/sweep_1x1_sampled.png                                byte-identical to paper/figs/runs/sweep_1x1_sampled.png
+        12,817  figs/runs/sweep_2048x2048_sampled.png                          byte-identical to paper/figs/runs/sweep_2048x2048_sampled.png
+        26,156  figs/runs/sweep_256x256_sampled.png                            byte-identical to paper/figs/runs/sweep_256x256_sampled.png
+        22,558  figs/runs/sweep_2x2_sampled.png                                byte-identical to paper/figs/runs/sweep_2x2_sampled.png
+        25,801  figs/runs/sweep_32x32_sampled.png                              byte-identical to paper/figs/runs/sweep_32x32_sampled.png
+        22,650  figs/runs/sweep_3x3_sampled.png                                byte-identical to paper/figs/runs/sweep_3x3_sampled.png
+        12,912  figs/runs/sweep_4096x4096_sampled.png                          byte-identical to paper/figs/runs/sweep_4096x4096_sampled.png
+        22,542  figs/runs/sweep_4x4_sampled.png                                byte-identical to paper/figs/runs/sweep_4x4_sampled.png
+        23,276  figs/runs/sweep_512x512_sampled.png                            byte-identical to paper/figs/runs/sweep_512x512_sampled.png
+        22,926  figs/runs/sweep_5x5_sampled.png                                byte-identical to paper/figs/runs/sweep_5x5_sampled.png
+        25,619  figs/runs/sweep_64x64_sampled.png                              byte-identical to paper/figs/runs/sweep_64x64_sampled.png
+        22,963  figs/runs/sweep_6x6_sampled.png                                byte-identical to paper/figs/runs/sweep_6x6_sampled.png
+        12,810  figs/runs/sweep_8192x8192_sampled.png                          byte-identical to paper/figs/runs/sweep_8192x8192_sampled.png
+        22,934  figs/runs/sweep_8x8_sampled.png                                byte-identical to paper/figs/runs/sweep_8x8_sampled.png
+        18,406  figs/runs/val_k1.png                                           byte-identical to paper/figs/runs/val_k1.png
+        17,904  figs/runs/val_k2.png                                           byte-identical to paper/figs/runs/val_k2.png
+        20,771  figs/runs/val_k3.png                                           byte-identical to paper/figs/runs/val_k3.png
+        20,735  figs/runs/val_k4.png                                           byte-identical to paper/figs/runs/val_k4.png
+
+  the second copy of the PDF - 1 file, 8,652,557 B
+     8,652,557  paper/vn-paper-20261215-1830-5f5cbac1.pdf                      byte-identical to the PDF kept at paper/where-von-neumann-stopped.pdf
+
+  chapter banner PNGs - 36 files, 45,115,444 B
+     1,245,208  assets/chapters/ch01.png                                       PNG twin of assets/chapters/ch01.jpg, same 1376x768 render; no Markdown references it
+     1,261,126  assets/chapters/ch02.png                                       PNG twin of assets/chapters/ch02.jpg, same 1376x768 render; no Markdown references it
+     1,275,107  assets/chapters/ch03.png                                       PNG twin of assets/chapters/ch03.jpg, same 1376x768 render; no Markdown references it
+     1,267,135  assets/chapters/ch04.png                                       PNG twin of assets/chapters/ch04.jpg, same 1376x768 render; no Markdown references it
+     1,285,858  assets/chapters/ch05.png                                       PNG twin of assets/chapters/ch05.jpg, same 1376x768 render; no Markdown references it
+     1,252,538  assets/chapters/ch06.png                                       PNG twin of assets/chapters/ch06.jpg, same 1376x768 render; no Markdown references it
+     1,233,154  assets/chapters/ch07.png                                       PNG twin of assets/chapters/ch07.jpg, same 1376x768 render; no Markdown references it
+     1,213,029  assets/chapters/ch08.png                                       PNG twin of assets/chapters/ch08.jpg, same 1376x768 render; no Markdown references it
+     1,235,306  assets/chapters/ch09.png                                       PNG twin of assets/chapters/ch09.jpg, same 1376x768 render; no Markdown references it
+     1,245,490  assets/chapters/ch10.png                                       PNG twin of assets/chapters/ch10.jpg, same 1376x768 render; no Markdown references it
+     1,242,133  assets/chapters/ch11.png                                       PNG twin of assets/chapters/ch11.jpg, same 1376x768 render; no Markdown references it
+     1,233,138  assets/chapters/ch12.png                                       PNG twin of assets/chapters/ch12.jpg, same 1376x768 render; no Markdown references it
+     1,231,482  assets/chapters/ch13.png                                       PNG twin of assets/chapters/ch13.jpg, same 1376x768 render; no Markdown references it
+     1,247,911  assets/chapters/ch14.png                                       PNG twin of assets/chapters/ch14.jpg, same 1376x768 render; no Markdown references it
+     1,244,911  assets/chapters/ch15.png                                       PNG twin of assets/chapters/ch15.jpg, same 1376x768 render; no Markdown references it
+     1,290,973  assets/chapters/ch16.png                                       PNG twin of assets/chapters/ch16.jpg, same 1376x768 render; no Markdown references it
+     1,253,717  assets/chapters/ch17.png                                       PNG twin of assets/chapters/ch17.jpg, same 1376x768 render; no Markdown references it
+     1,249,076  assets/chapters/ch18.png                                       PNG twin of assets/chapters/ch18.jpg, same 1376x768 render; no Markdown references it
+     1,246,693  assets/chapters/ch19.png                                       PNG twin of assets/chapters/ch19.jpg, same 1376x768 render; no Markdown references it
+     1,266,302  assets/chapters/ch20.png                                       PNG twin of assets/chapters/ch20.jpg, same 1376x768 render; no Markdown references it
+     1,264,217  assets/chapters/ch21.png                                       PNG twin of assets/chapters/ch21.jpg, same 1376x768 render; no Markdown references it
+     1,251,655  assets/chapters/ch22.png                                       PNG twin of assets/chapters/ch22.jpg, same 1376x768 render; no Markdown references it
+     1,218,638  assets/chapters/ch23.png                                       PNG twin of assets/chapters/ch23.jpg, same 1376x768 render; no Markdown references it
+     1,222,040  assets/chapters/ch24.png                                       PNG twin of assets/chapters/ch24.jpg, same 1376x768 render; no Markdown references it
+     1,227,123  assets/chapters/ch25.png                                       PNG twin of assets/chapters/ch25.jpg, same 1376x768 render; no Markdown references it
+     1,255,773  assets/chapters/ch26.png                                       PNG twin of assets/chapters/ch26.jpg, same 1376x768 render; no Markdown references it
+     1,263,075  assets/chapters/ch27.png                                       PNG twin of assets/chapters/ch27.jpg, same 1376x768 render; no Markdown references it
+     1,266,779  assets/chapters/ch28.png                                       PNG twin of assets/chapters/ch28.jpg, same 1376x768 render; no Markdown references it
+     1,261,960  assets/chapters/ch29.png                                       PNG twin of assets/chapters/ch29.jpg, same 1376x768 render; no Markdown references it
+     1,269,549  assets/chapters/ch30.png                                       PNG twin of assets/chapters/ch30.jpg, same 1376x768 render; no Markdown references it
+     1,277,204  assets/chapters/ch31.png                                       PNG twin of assets/chapters/ch31.jpg, same 1376x768 render; no Markdown references it
+     1,265,819  assets/chapters/ch32.png                                       PNG twin of assets/chapters/ch32.jpg, same 1376x768 render; no Markdown references it
+     1,262,689  assets/chapters/ch33.png                                       PNG twin of assets/chapters/ch33.jpg, same 1376x768 render; no Markdown references it
+     1,263,107  assets/chapters/ch34.png                                       PNG twin of assets/chapters/ch34.jpg, same 1376x768 render; no Markdown references it
+     1,255,945  assets/chapters/ch35.png                                       PNG twin of assets/chapters/ch35.jpg, same 1376x768 render; no Markdown references it
+     1,269,584  assets/chapters/ch36.png                                       PNG twin of assets/chapters/ch36.jpg, same 1376x768 render; no Markdown references it
+
+  logo PNGs - 7 files, 8,847,646 B
+     1,250,003  assets/logos/wvns_logo_01_destructive_cell_flip.png            PNG twin of assets/logos/wvns_logo_01_destructive_cell_flip.jpg, same 1376x768 render; no Markdown references it
+     1,266,350  assets/logos/wvns_logo_02_self_restoring_highway.png           PNG twin of assets/logos/wvns_logo_02_self_restoring_highway.jpg, same 1376x768 render; no Markdown references it
+     1,251,635  assets/logos/wvns_logo_03_von_neumann_confluent.png            PNG twin of assets/logos/wvns_logo_03_von_neumann_confluent.jpg, same 1376x768 render; no Markdown references it
+     1,231,272  assets/logos/wvns_logo_04_parity_gate_chain.png                PNG twin of assets/logos/wvns_logo_04_parity_gate_chain.jpg, same 1376x768 render; no Markdown references it
+     1,257,636  assets/logos/wvns_logo_05_writeback_lookup_tree.png            PNG twin of assets/logos/wvns_logo_05_writeback_lookup_tree.jpg, same 1376x768 render; no Markdown references it
+     1,295,619  assets/logos/wvns_logo_06_3d_phase_clock_bridge.png            PNG twin of assets/logos/wvns_logo_06_3d_phase_clock_bridge.jpg, same 1376x768 render; no Markdown references it
+     1,295,131  assets/logos/wvns_logo_07_dimensional_settling_horizon.png     PNG twin of assets/logos/wvns_logo_07_dimensional_settling_horizon.jpg, same 1376x768 render; no Markdown references it
+
+  duplicate logo files - 3 files, 2,939,176 B
+     1,251,635  assets/logo.png                                                same file as assets/logos/wvns_logo_03_von_neumann_confluent.png; no Markdown references it
+       435,906  assets/where_von_neumann_stopped_logo.jpg                      byte-identical to assets/logo.jpg
+     1,251,635  assets/where_von_neumann_stopped_logo.png                      byte-identical to assets/logo.png
+
+  compiled binaries - 7 files, 143,800 B
+        16,640  tests/langton-ant/clearance-campaign/repro/clearance/src/antsim compiled binary; gcc rebuilds it from the .c beside it
+        25,624  tests/langton-ant/extra-battery-and-cloud/repro/antbattery/src/ant compiled binary; gcc rebuilds it from the .c beside it
+        21,256  tests/langton-ant/extra-battery-and-cloud/repro/antbattery/src/antwave compiled binary; gcc rebuilds it from the .c beside it
+        21,280  tests/langton-ant/k6-100m-sampler/c-fast-path/onset_s          compiled binary; gcc rebuilds it from the .c beside it
+        25,752  tests/langton-ant/lag-and-certificate/repro/antwork/antx       compiled binary; gcc rebuilds it from the .c beside it
+        16,480  tests/vn29-constructor/12-e0-theorem-periods-copy-pairbank/repro/print_first_hit compiled binary; gcc rebuilds it from the .c beside it
+        16,768  tests/vn29-constructor/12-e0-theorem-periods-copy-pairbank/repro/search_two_write_copy compiled binary; gcc rebuilds it from the .c beside it
+
+  126 files, 71,416,982 B deleted.
+
+NOT DELETED, AND WHY
+  - tests/ run output, 86,440,321 B. Regenerable, and the evidence the paper cites.
+    Named in 00_plan.txt as the next block to move if clone size matters.
+  - paper/vn-paper-figures-21-20261215-1740.zip, 4,426,209 B. A single-file
+    download of the 21 plates. Not a byte duplicate of anything, and the README
+    offers it, so it stays (renamed to vn-paper-figures-21.zip).
+  - 103 empty .done markers under tests/. Zero bytes, and they record which runs
+    finished.
+  - 504 .sha256 manifests under tests/, 117,564 B. The verification record.
+  - archive/ in full, 158,590,839 B. Unique material; moved, not deleted.
+  - The seven compiled binaries are the only build artifacts in the tree, and they
+    are the only thing deleted for being an artifact rather than a duplicate.
